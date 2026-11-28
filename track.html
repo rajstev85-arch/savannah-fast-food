@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b2b"><meta name="robots" content="noindex,nofollow">
+<title>Track your Savannah order</title>
+<style>
+:root{--g:#173b2b;--o:#f39a24;--bg:#fff8eb;--muted:#667067}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#26332a;font:16px Arial,sans-serif}
+header{background:var(--g);color:white;text-align:center;padding:22px 14px}
+.logo{font-size:23px;font-weight:900;color:var(--o)}main{max-width:620px;margin:24px auto;padding:0 14px}
+.card{background:white;border-radius:15px;padding:20px;box-shadow:0 3px 14px #0000000d}
+h1{font-size:22px;color:var(--g);margin:0 0 8px}.muted{color:var(--muted);font-size:14px}
+#orderRef{font-weight:bold;color:var(--g);margin:14px 0 20px}
+.steps{list-style:none;padding:0;margin:22px 0}.step{display:flex;gap:13px;align-items:flex-start;position:relative;padding:0 0 25px}
+.step:not(:last-child):before{content:"";position:absolute;left:15px;top:31px;bottom:0;width:3px;background:#d8ded9}
+.dot{width:32px;height:32px;border-radius:50%;background:#e5e9e6;color:#637067;display:grid;place-items:center;font-weight:bold;z-index:1;flex:0 0 32px}
+.step.done .dot{background:var(--g);color:white}.step.current .dot{background:var(--o);color:#382000}
+.step b{display:block;margin:7px 0 4px}.step p{margin:0;color:var(--muted);font-size:13px}
+#currentStatus{padding:13px;border-radius:10px;background:#fff1d8;color:#553400;font-weight:bold}
+button{background:var(--g);color:white;border:0;border-radius:9px;padding:12px 16px;font-weight:bold;width:100%;margin-top:14px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:24px}
+</style></head>
+<body>
+<header><div class="logo">SAVANNAH FAST FOOD</div><p>Track your order</p></header>
+<main><section class="card">
+<h1>Your order progress</h1><p class="muted">This private link shows the latest progress of your Savannah order.</p>
+<div id="orderRef">Checking your tracking link…</div>
+<div id="currentStatus" role="status" aria-live="polite">Loading order status…</div>
+<ol class="steps" id="steps">
+<li class="step"><span class="dot">1</span><div><b>Order received</b><p>Savannah has received your order</p></div></li>
+<li class="step"><span class="dot">2</span><div><b>Meals being prepared</b><p>We are arranging your meal with our food suppliers</p></div></li>
+<li class="step"><span class="dot">3</span><div><b>Out for delivery</b><p>Your delivery is on its way</p></div></li>
+<li class="step"><span class="dot">4</span><div><b>Delivered</b><p>Your order has been delivered</p></div></li>
+</ol>
+<p class="muted" id="updatedAt">Updates automatically while this page is open.</p>
+<button id="refresh">REFRESH ORDER STATUS</button>
+</section></main>
+<footer>Free delivery · Pay after delivery<br>Need help? Call or WhatsApp 0799 378 702</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+"use strict";
+const db=window.supabase.createClient("https://qgdlmpzgkcsldjufprhb.supabase.co","sb_publishable_v5BAHGeX9a-7k4slxRVyMQ_FyjVnfdx");
+const token=new URLSearchParams(location.search).get("t");
+const labels=["Order received","Meals being prepared","Out for delivery","Delivered"];
+const descriptions=["Savannah has received your order","We are arranging your meal with our food suppliers","Your delivery is on its way","Your order has been delivered"];
+function stage(status){if(status==="received")return 0;if(["confirmed","preparing","ready"].includes(status))return 1;if(status==="out_for_delivery")return 2;if(status==="delivered")return 3;return -1}
+function render(data){
+ const n=stage(data.status),items=[...document.querySelectorAll(".step")];
+ document.getElementById("orderRef").textContent="Order reference: "+data.order_ref;
+ if(n<0){document.getElementById("currentStatus").textContent=data.status==="cancelled"?"This order was cancelled. Please contact Savannah if you need help.":"This order is no longer progressing.";items.forEach(x=>x.classList.remove("done","current"));return}
+ document.getElementById("currentStatus").textContent="Current status: "+labels[n];
+ items.forEach((el,i)=>{el.classList.toggle("done",i<n);el.classList.toggle("current",i===n);el.querySelector(".dot").textContent=i<n?"✓":String(i+1)});
+ document.getElementById("updatedAt").textContent="Last updated: "+new Date(data.updated_at||data.created_at).toLocaleString("en-KE",{timeZone:"Africa/Nairobi"})+" · This page checks for updates every 15 seconds.";
+}
+async function load(){
+ if(!token){document.getElementById("currentStatus").textContent="This tracking link is incomplete. Please open the full link sent with your order.";return}
+ const {data,error}=await db.rpc("get_savannah_public_tracking",{p_token:token});
+ if(error||!data){document.getElementById("currentStatus").textContent="We could not find this order. Please check that you opened the complete tracking link or contact Savannah.";document.getElementById("orderRef").textContent="Tracking link unavailable";return}
+ render(data);
+}
+document.getElementById("refresh").addEventListener("click",load);
+load();setInterval(load,15000);
+</script></body></html>
