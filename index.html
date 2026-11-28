@@ -6,7 +6,7 @@
 <header><div class="logo">SAVANNAH FAST FOOD</div><p>Good food. Easy ordering. Delivered to you.</p></header>
 <div class="notice">FREE DELIVERY • PAY AFTER DELIVERY • NYAHURURU</div>
 <div class="install-banner" id="installBanner"><div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:10px"><img src="./icons/icons/icon-192.png" alt="Savannah app icon" width="72" height="72" style="border-radius:16px"><div style="text-align:left"><b style="font-size:18px">Savannah Fast Food</b><p style="margin:5px 0">Add Savannah to your home screen for easy ordering.</p></div></div><button class="yes" id="installNow">INSTALL SAVANNAH</button><button id="installLater">CONTINUE WITHOUT INSTALLING</button><p id="installHelp"></p></div>
-<div class="actions"><a class="call" href="tel:+254799378702">☎ CALL US</a><a class="wa" href="https://wa.me/254799378702" target="_blank" rel="noopener">WHATSAPP US</a><button class="install" id="showInstall">INSTALL APP</button></div>
+<div class="actions"><a class="call" href="tel:+254799378702">☎ CALL US</a><a class="wa" href="https://wa.me/254799378702" target="_blank" rel="noopener">WHATSAPP US</a><button class="install" id="showInstall">INSTALL APP</button></div><div style="max-width:850px;margin:0 auto;padding:0 12px 10px"><button id="shareSavannah" type="button" style="width:100%;padding:12px;border:1px solid #173b2b;border-radius:9px;background:#fff;color:#173b2b;font-weight:bold">↗ SHARE SAVANNAH LINK</button><p id="shareStatus" role="status" aria-live="polite" style="text-align:center;font-size:12px;margin:5px 0;color:#526056">Share the same Savannah link with friends and customers.</p></div>
 <main><div class="welcome"><h2>Welcome to Savannah!</h2><p>Choose a combo from our menu. We coordinate your meal with suitable food suppliers and arrange delivery.</p><b>Opening hours: 8:30 AM – 6:00 PM Kenya time</b><p id="hours">Checking opening hours…</p></div>
 <input class="search" id="search" placeholder="Search for a combo…" aria-label="Search combos"><div class="filters" id="filters"></div><h3 style="color:#173b2b">Our Combo Menu</h3><div id="menu" class="grid">Loading approved combos…</div>
 <section class="panel" id="order"><h3>Your shopping cart</h3><div id="cartItems">Your cart is empty.</div><p><b>Total: KSh <span id="total">0</span></b></p>
@@ -65,6 +65,15 @@ $("installNow").onclick=()=>{
    Promise.resolve(promptEvent.userChoice).then(choice=>{if(choice&&choice.outcome==="accepted"){$("installHelp").textContent="Installation accepted. Follow your phone's final prompt.";$("installBanner").style.display="none"}else{$("installHelp").textContent="Installation was cancelled. You can keep using Savannah in Chrome."}}).catch(()=>{}).finally(updateInstallUI)
   })
  }catch(error){console.warn("Install prompt failed:",error);$("installHelp").textContent="Chrome could not open the installer. You can still browse and order normally.";updateInstallUI()}
+};
+const SAVANNAH_SHARE_URL="https://rajstev85-arch.github.io/savannah-fast-food/";
+$("shareSavannah").onclick=async()=>{
+ const shareData={title:"Savannah Fast Food",text:"Order meal combos from Savannah Fast Food in Nyahururu. Free delivery and pay after delivery.",url:SAVANNAH_SHARE_URL};
+ try{
+  if(navigator.share){await navigator.share(shareData);$("shareStatus").textContent="Savannah link shared."}
+  else if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(SAVANNAH_SHARE_URL);$("shareStatus").textContent="Savannah link copied. Paste it into WhatsApp or any message."}
+  else{$("shareStatus").textContent="Copy this link: "+SAVANNAH_SHARE_URL}
+ }catch(error){if(error&&error.name==="AbortError")return;console.error("Share failed:",error);$("shareStatus").textContent="Copy and share this link: "+SAVANNAH_SHARE_URL}
 };
 $("installLater").onclick=()=>{$("installBanner").style.display="none"};
 updateInstallUI();
