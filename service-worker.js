@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "savannah-fast-food-v11";
+const CACHE_NAME = "savannah-fast-food-v12";
 
 const APP_SHELL = [
   "./",
@@ -7,7 +7,9 @@ const APP_SHELL = [
   "./staff.html",
   "./manifest.json",
   "./icons/icons/icon-192.svg",
-  "./icons/icons/icon-512.svg"
+  "./icons/icons/icon-512.svg",
+  "./icons/icons/icon-192.png",
+  "./icons/icons/icon-512.png"
 ];
 
 self.addEventListener("install", event => {
