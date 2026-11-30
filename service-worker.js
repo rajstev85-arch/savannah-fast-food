@@ -1,11 +1,12 @@
 
-const CACHE_NAME = "savannah-fast-food-v20";
+const CACHE_NAME = "savannah-fast-food-v21";
 
 const APP_SHELL = [
   "./",
   "./index.html",
   "./track.html",
   "./staff.html",
+  "./owner-office.html",
   "./manifest.json",
   "./icons/icons/icon-192.svg",
   "./icons/icons/icon-512.svg",
