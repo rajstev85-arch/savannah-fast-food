@@ -70,11 +70,7 @@ function hoursCheck(){const n=kenyaMinutes(),op=510,cl=1080;closed=n<op||n>=cl;c
 async function loadMenu(){const {data,error}=await db.rpc("get_savannah_menu");if(error){$("menu").textContent="We cannot load the menu right now. Please try again later.";console.error(error);return}const photoCounts={};meals=(data||[]).map(c=>{const key=photoKey(c),set=photos[key]||photos.family,index=photoCounts[key]||0;photoCounts[key]=index+1;return {...c,id:c.combo_id,name:c.combo_name,price:Number(c.price_kes),photo:set[index%set.length]}}).sort((a,b)=>a.price-b.price);renderFilters();renderMenu();renderSpecialOffers()}
 
 // Featured offers use the same verified menu records and normal cart/order flow.
-function renderSpecialOffers(){
- const track=$("specialTrack");if(!track)return;
- const cards=Array.from(track.children);
- cards.forEach(card=>track.appendChild(card.cloneNode(true)));
-}
+function renderSpecialOffers(){ /* one set of offers, manually browsed */ }
 $("specialTrack").addEventListener("click",e=>{
  const b=e.target.closest("[data-special]");if(!b)return;
  const offer=meals.find(m=>m.name===b.dataset.special);
@@ -84,8 +80,9 @@ $("specialTrack").addEventListener("click",e=>{
  $("order").scrollIntoView({behavior:"smooth",block:"start"});
  status(offer.name+" added to your cart.");
 });
-\nconst specialWindow=$("specialWindow");
-function enableManualOffers(){if(!specialWindow)return;const pause=()=>specialWindow.classList.add("manual");specialWindow.addEventListener("pointerdown",pause,{passive:true});specialWindow.addEventListener("touchstart",pause,{passive:true});$("specialPrev").onclick=()=>{pause();specialWindow.scrollBy({left:-Math.min(290,specialWindow.clientWidth*.82),behavior:"smooth"})};$("specialNext").onclick=()=>{pause();specialWindow.scrollBy({left:Math.min(290,specialWindow.clientWidth*.82),behavior:"smooth"})};}
+
+const specialWindow=$("specialWindow");
+function enableManualOffers(){if(!specialWindow)return;$("specialPrev").onclick=()=>specialWindow.scrollBy({left:-Math.min(290,specialWindow.clientWidth*.82),behavior:"smooth"});$("specialNext").onclick=()=>specialWindow.scrollBy({left:Math.min(290,specialWindow.clientWidth*.82),behavior:"smooth"});}
 enableManualOffers();
 function renderFilters(){const cats=["All",...new Set(meals.map(m=>m.category))];$("filters").innerHTML=cats.map(c=>'<button class="'+(c===category?"active":"")+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join("")}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
