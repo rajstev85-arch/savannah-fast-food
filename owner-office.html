@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b2b"><title>Savannah Owner's Office</title>
+<style>
+:root{--g:#173b2b;--o:#f39a24;--bg:#fff8eb;--ink:#26332a;--muted:#68736b;--line:#e7e3d9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px Arial,sans-serif}
+header{background:var(--g);color:white;padding:18px;text-align:center}header b{font-size:23px;color:var(--o)}header p{margin:6px 0 0;font-size:13px}
+main{max-width:1100px;margin:auto;padding:14px}.card{background:white;border-radius:13px;padding:16px;margin:12px 0;box-shadow:0 2px 9px #0000000d}
+h2,h3{color:var(--g);margin:0 0 10px}.muted{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:#f5f7f3;border:1px solid var(--line);border-radius:10px;padding:13px}.stat strong{display:block;font-size:21px;color:var(--g);margin-top:5px}
+label{display:block;font-size:13px;font-weight:bold;margin:9px 0 4px}input,select,textarea,button{font:inherit;padding:11px;border:1px solid #c9cec8;border-radius:8px;width:100%;margin:3px 0}
+textarea{min-height:85px;resize:vertical}button{background:var(--g);color:white;border:0;font-weight:bold;cursor:pointer}.secondary{background:#626b64}.warn{background:#a54b16}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
+#office{display:none}.record{border-top:1px solid var(--line);padding:12px 0}.record h3{margin:0 0 5px;font-size:16px}.tag{display:inline-block;background:#edf3ed;padding:4px 8px;border-radius:20px;font-size:11px;margin-right:4px}
+.record-actions{display:flex;gap:6px;margin-top:8px}.record-actions button{width:auto;padding:8px 12px;font-size:12px}
+.small{font-size:12px;color:var(--muted)}.hidden{display:none!important}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.span2{grid-column:span 2}}
+</style>
+</head>
+<body>
+<header><b>SAVANNAH FAST FOOD</b><p>OWNER'S OFFICE · PRIVATE BUSINESS RECORDS</p></header>
+<main>
+<section id="login" class="card">
+<h2>Owner sign in</h2><p class="muted">This private office is restricted to the active Savannah owner account. Staff accounts cannot enter.</p>
+<label for="email">Owner email</label><input id="email" type="email" autocomplete="username" placeholder="Owner email">
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Dashboard password">
+<button id="signIn">ENTER OWNER'S OFFICE</button><p id="loginMsg" role="status" class="muted"></p>
+</section>
+<section id="office">
+<div class="card">
+<div class="section-head"><div><h2 id="welcome">Owner's Office</h2><p class="muted">Your private record of Savannah's business, people and history.</p></div><button class="secondary" id="signOut" style="width:auto">SIGN OUT</button></div>
+</div>
+<div class="grid">
+<div class="stat"><span class="muted">Income this month</span><strong id="monthIncome">KSh 0</strong></div>
+<div class="stat"><span class="muted">Expenses this month</span><strong id="monthExpense">KSh 0</strong></div>
+<div class="stat"><span class="muted">Recorded net this month</span><strong id="monthNet">KSh 0</strong></div>
+<div class="stat"><span class="muted">All active records</span><strong id="recordCount">0</strong></div>
+</div>
+<div class="card">
+<h2>Business records</h2><p class="muted">Keep money movements, staff and customer details, supplier information, assets, documents, decisions and company history here.</p>
+<div class="row"><button id="newRecord">+ ADD A RECORD</button><button class="secondary" id="exportCsv">EXPORT RECORDS (CSV)</button></div>
+<div id="recordForm" class="hidden">
+<hr><h3 id="formTitle">New business record</h3>
+<div class="formgrid">
+<div><label for="recordType">Record type</label><select id="recordType"><option value="note">General record / note</option><option value="income">Money received (income)</option><option value="expense">Money spent (expense)</option></select></div>
+<div><label for="category">Category</label><select id="category"><option>Finance</option><option>Owner investment / capital</option><option>Staff</option><option>Customer</option><option>Supplier</option><option>Assets & equipment</option><option>Documents & licences</option><option>Business history</option><option>Decisions & plans</option><option>Marketing</option><option>Legal & compliance</option><option>Other</option></select></div>
+<div class="span2"><label for="title">Record title *</label><input id="title" maxlength="180" placeholder="e.g. Initial Savannah website development cost"></div>
+<div><label for="amount">Amount (KSh) — optional for notes</label><input id="amount" type="number" min="0" step="0.01" placeholder="0.00"></div>
+<div><label for="recordDate">Date</label><input id="recordDate" type="date"></div>
+<div><label for="personName">Person / company</label><input id="personName" maxlength="160" placeholder="Name of staff member, customer or supplier"></div>
+<div><label for="contact">Phone / email / contact</label><input id="contact" maxlength="160" placeholder="Contact details"></div>
+<div><label for="reference">Receipt / invoice / reference</label><input id="reference" maxlength="160" placeholder="Reference number or document name"></div>
+<div><label for="documentUrl">Document link (optional)</label><input id="documentUrl" type="url" placeholder="https://..."></div>
+<div class="span2"><label for="details">Details / explanation</label><textarea id="details" maxlength="8000" placeholder="Add context, breakdown, decisions, payment details or notes."></textarea></div>
+</div>
+<div class="row"><button id="saveRecord">SAVE RECORD</button><button class="secondary" id="cancelForm">CANCEL</button></div><p id="formMsg" class="muted" role="status"></p>
+</div>
+</div>
+<div class="card">
+<div class="section-head"><h2>Record library</h2><button class="secondary" id="showArchived" style="width:auto">SHOW ARCHIVED</button></div>
+<div class="row"><input id="search" type="search" placeholder="Search title, person, supplier, reference…"><select id="filterCategory"><option value="">All categories</option><option>Finance</option><option>Owner investment / capital</option><option>Staff</option><option>Customer</option><option>Supplier</option><option>Assets & equipment</option><option>Documents & licences</option><option>Business history</option><option>Decisions & plans</option><option>Marketing</option><option>Legal & compliance</option><option>Other</option></select></div>
+<div id="records"><p class="muted">Loading records…</p></div>
+</div>
+<div class="card"><h2>Recent activity trail</h2><p class="muted">A history of records created or changed in this office. Records are archived rather than permanently deleted.</p><div id="audit"><p class="muted">Loading activity…</p></div></div>
+<p id="status" class="muted" role="status"></p>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db=window.supabase.createClient("https://qgdlmpzgkcsldjufprhb.supabase.co","sb_publishable_v5BAHGeX9a-7k4slxRVyMQ_FyjVnfdx",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);let records=[],editingId=null,showArchived=false;
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"KSh "+Number(n||0).toLocaleString("en-KE",{minimumFractionDigits:0,maximumFractionDigits:2});
+const today=()=>new Date().toLocaleDateString("en-CA");
+$("signIn").onclick=async()=>{const b=$("signIn");b.disabled=true;b.textContent="CHECKING…";const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){$("loginMsg").textContent=error.message;b.disabled=false;b.textContent="ENTER OWNER'S OFFICE";return}await boot();b.disabled=false;b.textContent="ENTER OWNER'S OFFICE"};
+$("password").addEventListener("keydown",e=>{if(e.key==="Enter")$("signIn").click()});
+$("signOut").onclick=async()=>{await db.auth.signOut();$("office").style.display="none";$("login").style.display="block";$("password").value=""};
+async function boot(){const {data:{user}}=await db.auth.getUser();if(!user)return;const {data,error}=await db.rpc("get_my_savannah_staff_profile");const p=data?.[0];if(error||!p||!p.is_active||p.staff_role!=="owner"){await db.auth.signOut();$("office").style.display="none";$("login").style.display="block";$("loginMsg").textContent="Access denied. Only the active Savannah owner can use this office.";return}$("login").style.display="none";$("office").style.display="block";$("welcome").textContent="Welcome, "+p.display_name;await loadRecords();await loadAudit()}
+async function loadRecords(){const {data,error}=await db.from("owner_records").select("*").order("record_date",{ascending:false}).order("created_at",{ascending:false}).limit(1000);if(error){$("status").textContent="Could not load records: "+error.message;return}records=data||[];renderRecords();renderStats()}
+function renderStats(){const month=today().slice(0,7);const active=records.filter(r=>!r.archived_at);const income=active.filter(r=>r.record_type==="income"&&r.record_date?.startsWith(month)).reduce((a,r)=>a+Number(r.amount_kes||0),0);const expense=active.filter(r=>r.record_type==="expense"&&r.record_date?.startsWith(month)).reduce((a,r)=>a+Number(r.amount_kes||0),0);$("monthIncome").textContent=money(income);$("monthExpense").textContent=money(expense);$("monthNet").textContent=money(income-expense);$("recordCount").textContent=active.length}
+function renderRecords(){const q=$("search").value.trim().toLowerCase(),cat=$("filterCategory").value;const list=records.filter(r=>Boolean(r.archived_at)===showArchived&&(!cat||r.category===cat)&&(!q||[r.title,r.person_name,r.contact,r.reference,r.details,r.category].some(v=>String(v||"").toLowerCase().includes(q))));$("records").innerHTML=list.length?list.map(r=>'<article class="record"><h3>'+esc(r.title)+'</h3><div><span class="tag">'+esc(r.category)+'</span><span class="tag">'+esc(r.record_type)+'</span>'+(r.amount_kes!==null?'<span class="tag">'+money(r.amount_kes)+'</span>':'')+'</div><p class="small">'+esc(r.record_date)+(r.person_name?' · '+esc(r.person_name):'')+(r.reference?' · Ref: '+esc(r.reference):'')+'</p>'+(r.contact?'<p class="small">Contact: '+esc(r.contact)+'</p>':'')+(r.details?'<p>'+esc(r.details).replace(/\n/g,"<br>")+'</p>':'')+(r.document_url?'<p><a href="'+esc(r.document_url)+'" target="_blank" rel="noopener">Open linked document</a></p>':'')+'<div class="record-actions"><button onclick="editRecord(\''+r.id+'\')">EDIT</button><button class="secondary" onclick="archiveRecord(\''+r.id+'\','+(showArchived?'false':'true')+')">'+(showArchived?'RESTORE':'ARCHIVE')+'</button></div></article>').join(""):'<p class="muted">No records found in this view. Add a record to start building Savannah’s history.</p>'}
+$("newRecord").onclick=()=>openForm();$("cancelForm").onclick=()=>{$("recordForm").classList.add("hidden");editingId=null};
+function openForm(r){editingId=r?.id||null;$("formTitle").textContent=editingId?"Edit business record":"New business record";$("recordType").value=r?.record_type||"note";$("category").value=r?.category||"Finance";$("title").value=r?.title||"";$("amount").value=r?.amount_kes??"";$("recordDate").value=r?.record_date||today();$("personName").value=r?.person_name||"";$("contact").value=r?.contact||"";$("reference").value=r?.reference||"";$("documentUrl").value=r?.document_url||"";$("details").value=r?.details||"";$("formMsg").textContent="";$("recordForm").classList.remove("hidden");$("recordForm").scrollIntoView({behavior:"smooth",block:"start"})}
+window.editRecord=id=>{const r=records.find(x=>x.id===id);if(r)openForm(r)};
+$("saveRecord").onclick=async()=>{const title=$("title").value.trim(),amt=$("amount").value.trim();if(!title){$("formMsg").textContent="Please enter a record title.";return}if(amt!==""&&(!Number.isFinite(Number(amt))||Number(amt)<0)){$("formMsg").textContent="Enter a valid non-negative amount.";return}const payload={record_type:$("recordType").value,category:$("category").value,title,amount_kes:amt===""?null:Number(amt),record_date:$("recordDate").value||today(),person_name:$("personName").value.trim()||null,contact:$("contact").value.trim()||null,reference:$("reference").value.trim()||null,document_url:$("documentUrl").value.trim()||null,details:$("details").value.trim()||null};const b=$("saveRecord");b.disabled=true;b.textContent="SAVING…";let result;if(editingId)result=await db.from("owner_records").update(payload).eq("id",editingId);else result=await db.from("owner_records").insert(payload);b.disabled=false;b.textContent="SAVE RECORD";if(result.error){$("formMsg").textContent="Could not save: "+result.error.message;return}$("recordForm").classList.add("hidden");editingId=null;$("status").textContent="Record saved.";await loadRecords();await loadAudit()};
+window.archiveRecord=async(id,archive)=>{const action=archive?"archive":"restore";if(!confirm((archive?"Move this record to the archive?":"Restore this record to the active library?")))return;const {error}=await db.from("owner_records").update({archived_at:archive?new Date().toISOString():null}).eq("id",id);if(error){$("status").textContent="Could not "+action+" record: "+error.message;return}await loadRecords();await loadAudit()};
+$("showArchived").onclick=()=>{showArchived=!showArchived;$("showArchived").textContent=showArchived?"SHOW ACTIVE RECORDS":"SHOW ARCHIVED";renderRecords()};
+$("search").oninput=renderRecords;$("filterCategory").onchange=renderRecords;
+$("exportCsv").onclick=()=>{const cols=["record_date","record_type","category","title","amount_kes","person_name","contact","reference","details","document_url","created_at","updated_at"];const rows=[cols.join(","),...records.map(r=>cols.map(k=>'"'+String(r[k]??"").replace(/"/g,'""')+'"').join(","))];const blob=new Blob([rows.join("\r\n")],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="savannah-owner-records-"+today()+".csv";a.click();URL.revokeObjectURL(url)};
+async function loadAudit(){const {data,error}=await db.from("owner_record_audit").select("id,record_id,action,changed_at,changed_by").order("changed_at",{ascending:false}).limit(25);if(error){$("audit").textContent="Activity unavailable: "+error.message;return}$("audit").innerHTML=data?.length?data.map(a=>'<div class="record"><strong>'+esc(a.action==="INSERT"?"Record created":"Record updated")+'</strong><p class="small">'+esc(new Date(a.changed_at).toLocaleString())+' · Owner account · '+esc(a.record_id.slice(0,8))+'</p></div>').join(""):'<p class="muted">No activity yet. New changes will appear here.</p>'}
+(async()=>{const {data:{session}}=await db.auth.getSession();if(session)await boot()})();
+</script>
+</body></html>
