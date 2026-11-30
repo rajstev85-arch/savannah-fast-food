@@ -44,8 +44,11 @@
 <label for="customer">Your name</label><input id="customer" autocomplete="name" placeholder="Enter your name"><label for="customerPhone">Your phone number</label><input id="customerPhone" type="tel" autocomplete="tel" inputmode="tel" placeholder="e.g. 07XXXXXXXX"><label for="location">Delivery location</label><input id="location" placeholder="Where should we deliver?"><label for="instructions">Extra instructions (optional)</label><textarea id="instructions" placeholder="Any additional instructions"></textarea>
 <button class="order" id="sendOrder">PLACE ORDER & CONTINUE TO WHATSAPP</button><p style="font-size:12px">Share your live location directly through WhatsApp if needed. Payment is after delivery.</p><p id="orderStatus" role="status" aria-live="polite"></p></section></main>
 <div class="cartbar"><span>🛒 Cart: <b id="count">0</b> items</span><button id="viewCart">VIEW CART</button></div><footer><b>SAVANNAH FAST FOOD</b><p>Nyahururu, Laikipia County, Kenya</p><p>Call or WhatsApp: 0799 378 702</p><p>Free delivery • Pay after delivery</p><a href="./staff.html" style="color:#ffd18a">Staff sign in</a></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+<script>
+window.savannahSupabaseReady=(async()=>{if(window.supabase?.createClient)return true;const urls=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","https://unpkg.com/@supabase/supabase-js@2","https://cdnjs.cloudflare.com/ajax/libs/supabase/2.49.1/supabase.min.js"];for(const url of urls){try{await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=url;s.onload=resolve;s.onerror=reject;document.head.appendChild(s)});if(window.supabase?.createClient)return true}catch(e){console.warn("Supabase SDK CDN failed:",url)}}return false})();
+</script><script>
 "use strict";
+window.savannahSupabaseReady.then(ready=>{if(!ready){const m=document.getElementById("menu");if(m)m.textContent="Menu connection could not start. Please check your internet connection and refresh.";const h=document.getElementById("hours");if(h)h.textContent="Ordering hours could not be checked. Please refresh.";return}
 const SUPABASE_URL="https://qgdlmpzgkcsldjufprhb.supabase.co",SUPABASE_KEY="sb_publishable_v5BAHGeX9a-7k4slxRVyMQ_FyjVnfdx",PHONE="254799378702";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const photos={
@@ -127,4 +130,5 @@ window.addEventListener("load",async()=>{
 });
 }
 loadMenu();hoursCheck();setInterval(hoursCheck,30000);
+});
 </script></body></html>
