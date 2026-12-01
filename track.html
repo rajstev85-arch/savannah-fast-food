@@ -13,9 +13,12 @@ header{background:var(--g);color:white;text-align:center;padding:22px 14px}
 h1{font-size:22px;color:var(--g);margin:0 0 8px}.muted{color:var(--muted);font-size:14px}
 #orderRef{font-weight:bold;color:var(--g);margin:14px 0 20px}
 .steps{list-style:none;padding:0;margin:22px 0}.step{display:flex;gap:13px;align-items:flex-start;position:relative;padding:0 0 25px}
-.step:not(:last-child):before{content:"";position:absolute;left:15px;top:31px;bottom:0;width:3px;background:#006341}
-.dot{width:32px;height:32px;border-radius:50%;background:#006341;color:#fff;display:grid;place-items:center;font-weight:bold;z-index:1;flex:0 0 32px}
-.step.done .dot{background:var(--g);color:white}.step.current .dot{background:var(--o);color:#382000}
+.step:not(:last-child):before{content:"";position:absolute;left:15px;top:31px;bottom:0;width:3px;background:#d9dfda;transition:background .35s ease}
+.step.done:not(:last-child):before{background:var(--g)}
+.dot{width:32px;height:32px;border-radius:50%;background:#d9dfda;color:#526057;display:grid;place-items:center;font-weight:bold;z-index:1;flex:0 0 32px;transition:background .35s ease,color .35s ease}
+.step.done .dot{background:var(--g);color:white}.step.current .dot{background:var(--o);color:#382000;box-shadow:0 0 0 5px #f39a2430}
+.step.current b{color:var(--g)}
+@media(prefers-reduced-motion:no-preference){.step.current .dot{animation:stage-pulse 1.8s ease-in-out infinite}@keyframes stage-pulse{50%{box-shadow:0 0 0 8px #f39a2415}}}
 .step b{display:block;margin:7px 0 4px}.step p{margin:0;color:var(--muted);font-size:13px}
 #currentStatus{padding:13px;border-radius:10px;background:#fff1d8;color:#553400;font-weight:bold}
 button{background:var(--g);color:white;border:0;border-radius:9px;padding:12px 16px;font-weight:bold;width:100%;margin-top:14px}
@@ -50,7 +53,7 @@ function render(data){
  document.getElementById("orderRef").textContent="Order reference: "+data.order_ref;
  if(n<0){document.getElementById("currentStatus").textContent=data.status==="cancelled"?"This order was cancelled. Please contact Savannah if you need help.":"This order is no longer progressing.";items.forEach(x=>x.classList.remove("done","current"));return}
  document.getElementById("currentStatus").textContent="Current status: "+labels[n];
- items.forEach((el,i)=>{el.classList.toggle("done",i<n);el.classList.toggle("current",i===n);el.querySelector(".dot").textContent=i<n?"✓":String(i+1)});
+ items.forEach((el,i)=>{const complete=i<n||(n===3&&i===3);el.classList.toggle("done",complete);el.classList.toggle("current",i===n&&n<3);el.querySelector(".dot").textContent=complete?"✓":String(i+1)});
  document.getElementById("updatedAt").textContent="Last updated: "+new Date(data.updated_at||data.created_at).toLocaleString("en-KE",{timeZone:"Africa/Nairobi"})+" · This page checks for updates every 15 seconds.";
 }
 async function load(){
