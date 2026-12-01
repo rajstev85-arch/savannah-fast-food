@@ -1,0 +1,17 @@
+{
+  "name": "savannah-fast-food",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Savannah Fast Food Android app wrapper",
+  "scripts": {
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.3.7"
+  },
+  "devDependencies": {
+    "@capacitor/android": "8.3.7",
+    "@capacitor/cli": "8.3.7",
+    "typescript": "5.9.3"
+  }
+}
