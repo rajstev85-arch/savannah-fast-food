@@ -42,7 +42,7 @@
 </div></div></section>\n<input class="search" id="search" placeholder="Search for a combo…" aria-label="Search combos"><div class="filters" id="filters"></div><h3 style="color:#006341">Our Combo Menu</h3><div id="menu" class="grid">Loading approved combos…</div>
 <section class="panel" id="order"><h3>Your shopping cart</h3><div id="cartItems">Your cart is empty.</div><p><b>Total: KSh <span id="total">0</span></b></p>
 <label for="customer">Your name</label><input id="customer" autocomplete="name" placeholder="Enter your name"><label for="customerPhone">Your phone number</label><input id="customerPhone" type="tel" autocomplete="tel" inputmode="tel" placeholder="e.g. 07XXXXXXXX"><label for="location">Delivery location</label><input id="location" placeholder="Where should we deliver?"><label for="instructions">Extra instructions (optional)</label><textarea id="instructions" placeholder="Any additional instructions"></textarea>
-<button class="order" id="sendOrder">PLACE ORDER & CONTINUE TO WHATSAPP</button><p style="font-size:12px">Share your live location directly through WhatsApp if needed. Payment is after delivery.</p><p id="orderStatus" role="status" aria-live="polite"></p></section></main>
+<button class="order" id="sendOrder">PLACE ORDER</button><p style="font-size:12px">Share your live location directly through WhatsApp if needed. Payment is after delivery.</p><p id="orderStatus" role="status" aria-live="polite"></p></section></main>
 <div class="cartbar"><span>🛒 Cart: <b id="count">0</b> items</span><button id="viewCart">VIEW CART</button></div><footer><b>SAVANNAH FAST FOOD</b><p>Nyahururu, Laikipia County, Kenya</p><p>Call or WhatsApp: 0799 378 702</p><p>Free delivery • Pay after delivery</p><a href="./staff.html" style="color:#ffd18a">Staff sign in</a></footer>
 <script>
 window.savannahSupabaseReady=(async()=>{if(window.supabase?.createClient)return true;const urls=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","https://unpkg.com/@supabase/supabase-js@2","https://cdnjs.cloudflare.com/ajax/libs/supabase/2.49.1/supabase.min.js"];for(const url of urls){try{await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=url;s.onload=resolve;s.onerror=reject;document.head.appendChild(s)});if(window.supabase?.createClient)return true}catch(e){console.warn("Supabase SDK CDN failed:",url)}}return false})();
@@ -94,7 +94,34 @@ function renderCart(){let total=0,count=0;const rows=Object.entries(cart).map(([
 function add(id,delta){if(closed)return;cart[id]=(cart[id]||0)+delta;if(cart[id]<=0)delete cart[id];renderCart()}
 function phone(v){let p=v.replace(/[\s\-()]/g,"");if(p.startsWith("+"))p=p.slice(1);if(/^0[17]\d{8}$/.test(p))p="254"+p.slice(1);else if(/^[17]\d{8}$/.test(p))p="254"+p;return /^254[17]\d{8}$/.test(p)?p:null}
 function status(t,bad=false){$("orderStatus").textContent=t;$("orderStatus").style.color=bad?"#b00020":"#006341"}
-async function placeOrder(){hoursCheck();if(closed)return alert("Ordering is closed. Please order between 8:30 AM and 6:00 PM Kenya time.");if(placing)return;if(!Object.keys(cart).length)return alert("Please add a combo to your cart first.");const name=$("customer").value.trim(),raw=$("customerPhone").value.trim(),p=phone(raw),loc=$("location").value.trim(),notes=$("instructions").value.trim();if(!name||!raw||!loc)return alert("Please enter your name, phone number and delivery location.");if(!p)return alert("Enter a valid Kenyan phone number.");const items=Object.entries(cart).map(([id,quantity])=>{const m=meals.find(x=>x.id===id);return m?{combo_name:m.name,quantity}:null}).filter(Boolean);if(!items.length)return alert("Your cart is empty.");placing=true;$("sendOrder").disabled=true;$("sendOrder").textContent="SAVING YOUR ORDER…";status("Saving your order securely. Please wait…");try{const {data,error}=await db.rpc("submit_savannah_order_v2",{p_customer_name:name,p_customer_phone:p,p_delivery_location:loc,p_instructions:notes,p_items:items});if(error)throw error;if(!data)throw new Error("No order reference was returned.");const {data:trackingToken,error:trackingError}=await db.rpc("create_savannah_tracking_link",{p_order_id:data,p_customer_phone:p});const trackingUrl=trackingError||!trackingToken?"":"https://rajstev85-arch.github.io/savannah-fast-food/track.html?t="+encodeURIComponent(trackingToken);const total=Object.entries(cart).reduce((s,[id,q])=>s+(meals.find(m=>m.id===id)?.price||0)*q,0);const lines=Object.entries(cart).map(([id,q])=>{const m=meals.find(x=>x.id===id);return m?m.name+" × "+q:""}).filter(Boolean);const msg="Hello Savannah Fast Food! I have placed an order.\n\nORDER REFERENCE: "+data+"\n"+lines.join("\n")+"\n\nTOTAL: KSh "+money(total)+"\nFREE DELIVERY\nName: "+name+"\nPhone: "+raw+"\nDelivery location: "+loc+"\nInstructions: "+(notes||"None")+(trackingUrl?"\n\nTRACK MY ORDER: "+trackingUrl:"")+"\n\nPlease confirm my order. Payment after delivery.";status(trackingUrl?"Order saved. Your private tracking link is included in the WhatsApp message. Tap SEND in WhatsApp to share your order with Savannah.":"Order saved, but the tracking link could not be created. Please keep your order reference and contact Savannah.");location.href="https://wa.me/"+PHONE+"?text="+encodeURIComponent(msg)}catch(e){console.error(e);status("We could not save your order: "+(e.message||"Please try again."),true);placing=false;$("sendOrder").textContent="PLACE ORDER & CONTINUE TO WHATSAPP";hoursCheck()}}
+async function placeOrder(){
+ hoursCheck();
+ if(closed)return alert("Ordering is closed. Please order between 8:30 AM and 6:00 PM Kenya time.");
+ if(placing)return;
+ if(!Object.keys(cart).length)return alert("Please add a combo to your cart first.");
+ const name=$("customer").value.trim(),raw=$("customerPhone").value.trim(),p=phone(raw),loc=$("location").value.trim(),notes=$("instructions").value.trim();
+ if(!name||!raw||!loc)return alert("Please enter your name, phone number and delivery location.");
+ if(!p)return alert("Enter a valid Kenyan phone number.");
+ const items=Object.entries(cart).map(([id,quantity])=>{const m=meals.find(x=>x.id===id);return m?{combo_name:m.name,quantity}:null}).filter(Boolean);
+ if(!items.length)return alert("Please add an approved combo to your cart.");
+ placing=true;$("sendOrder").disabled=true;$("sendOrder").textContent="SUBMITTING ORDER…";status("Submitting your order securely to Savannah…");
+ try{
+  const {data:orderId,error}=await db.rpc("submit_savannah_order_v2",{p_customer_name:name,p_customer_phone:p,p_delivery_location:loc,p_instructions:notes,p_items:items});
+  if(error)throw error;
+  if(!orderId)throw new Error("No order reference was returned.");
+  let trackingUrl="";
+  const {data:trackingToken,error:trackingError}=await db.rpc("create_savannah_tracking_link",{p_order_id:orderId,p_customer_phone:p});
+  if(!trackingError&&trackingToken)trackingUrl="https://rajstev85-arch.github.io/savannah-fast-food/track.html?t="+encodeURIComponent(trackingToken);
+  cart={};renderCart();
+  $("orderStatus").style.color="#006341";
+  $("orderStatus").innerHTML='<strong>ORDER RECEIVED SUCCESSFULLY!</strong><br>Your order is safely recorded with Savannah.<br><strong>Order reference:</strong> '+esc(orderId)+(trackingUrl?'<br><a href="'+esc(trackingUrl)+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;padding:10px 14px;background:#006341;color:white;border-radius:8px;text-decoration:none;font-weight:bold">TRACK YOUR ORDER</a>':'<br>Please keep this reference and contact Savannah if you need an update.')+'<br><small>Our staff will review your order. Payment is after delivery.</small>';
+  $("sendOrder").textContent="ORDER RECEIVED";$("sendOrder").disabled=true;
+  $("customer").value="";$("customerPhone").value="";$("location").value="";$("instructions").value="";
+ }catch(e){
+  console.error(e);status("We could not submit your order: "+(e.message||"Please try again."),true);
+  $("sendOrder").textContent="PLACE ORDER";$("sendOrder").disabled=false;
+ }finally{placing=false;}
+}
 $("search").addEventListener("input",renderMenu);$("filters").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(b){category=b.dataset.cat;renderFilters();renderMenu()}});$("menu").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(b)add(b.dataset.add,1)});$("cartItems").addEventListener("click",e=>{const b=e.target.closest("[data-minus],[data-plus]");if(b)add(b.dataset.minus||b.dataset.plus,b.dataset.minus?-1:1)});$("sendOrder").onclick=placeOrder;$("viewCart").onclick=()=>$("order").scrollIntoView({behavior:"smooth"});
 let installPrompt=null;
 const isStandalone=()=>window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
