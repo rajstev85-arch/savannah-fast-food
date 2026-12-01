@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "savannah-fast-food-v30";
+const CACHE_NAME = "savannah-fast-food-v31";
 
 const APP_SHELL = [
   "./",
