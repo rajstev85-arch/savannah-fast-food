@@ -1,0 +1,8 @@
+{
+  "appId": "ke.co.savannah.fastfood",
+  "appName": "Savannah Fast Food",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
