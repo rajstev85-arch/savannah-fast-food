@@ -78,7 +78,7 @@ $("specialTrack").addEventListener("click",e=>{
  const b=e.target.closest("[data-special]");if(!b)return;
  const offer=meals.find(m=>m.name===b.dataset.special);
  if(!offer){status("This special offer is loading. Please refresh the menu in a moment.",true);return}
- if(closed){alert("Ordering is closed. Please order between 8:30 AM and 6:00 PM Kenya time.");return}
+ if(closed){status("Ordering is closed. Please order between 8:30 AM and 6:00 PM Kenya time.",true);$("order").scrollIntoView({behavior:"smooth",block:"start"});return}
  add(String(offer.id),1);
  $("order").scrollIntoView({behavior:"smooth",block:"start"});
  status(offer.name+" added to your cart.");
@@ -96,14 +96,14 @@ function phone(v){let p=v.replace(/[\s\-()]/g,"");if(p.startsWith("+"))p=p.slice
 function status(t,bad=false){$("orderStatus").textContent=t;$("orderStatus").style.color=bad?"#b00020":"#006341"}
 async function placeOrder(){
  hoursCheck();
- if(closed)return alert("Ordering is closed. Please order between 8:30 AM and 6:00 PM Kenya time.");
+ if(closed){status("Ordering is closed. Please order between 8:30 AM and 6:00 PM Kenya time.",true);return;}
  if(placing)return;
- if(!Object.keys(cart).length)return alert("Please add a combo to your cart first.");
+ if(!Object.keys(cart).length){status("Please add a combo to your cart first.",true);return;}
  const name=$("customer").value.trim(),raw=$("customerPhone").value.trim(),p=phone(raw),loc=$("location").value.trim(),notes=$("instructions").value.trim();
- if(!name||!raw||!loc)return alert("Please enter your name, phone number and delivery location.");
- if(!p)return alert("Enter a valid Kenyan phone number.");
+ if(!name||!raw||!loc){status("Please enter your name, phone number and delivery location.",true);return;}
+ if(!p){status("Enter a valid Kenyan phone number.",true);return;}
  const items=Object.entries(cart).map(([id,quantity])=>{const m=meals.find(x=>x.id===id);return m?{combo_name:m.name,quantity}:null}).filter(Boolean);
- if(!items.length)return alert("Please add an approved combo to your cart.");
+ if(!items.length){status("Please add an approved combo to your cart.",true);return;}
  placing=true;$("sendOrder").disabled=true;$("sendOrder").textContent="SUBMITTING ORDER…";status("Submitting your order securely to Savannah…");
  try{
   const {data:orderId,error}=await db.rpc("submit_savannah_order_v2",{p_customer_name:name,p_customer_phone:p,p_delivery_location:loc,p_instructions:notes,p_items:items});
