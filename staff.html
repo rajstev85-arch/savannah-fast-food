@@ -30,8 +30,8 @@ h2,h3{color:var(--g);margin-top:0}h2{font-size:24px}#app{display:none}#login{max
 
 <p id="msg" role="status"></p></section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>if(!window.supabase?.createClient)document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\\/script>');</script>
-<script>if(!window.supabase?.createClient)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/supabase/2.49.1/supabase.min.js"><\\/script>');</script><script>if(!window.supabase?.createClient){document.getElementById("loginMsg").textContent="Savannah sign-in could not connect. Check your internet connection and refresh.";throw new Error("Supabase SDK failed to load from all CDNs");}
+<script>if(!window.supabase?.createClient)document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');</script>
+<script>if(!window.supabase?.createClient)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/supabase/2.49.1/supabase.min.js"><\/script>');</script><script>if(!window.supabase?.createClient){document.getElementById("loginMsg").textContent="Savannah sign-in could not connect. Check your internet connection and refresh.";throw new Error("Supabase SDK failed to load from all CDNs");}
 const db=window.supabase.createClient("https://qgdlmpzgkcsldjufprhb.supabase.co","sb_publishable_v5BAHGeX9a-7k4slxRVyMQ_FyjVnfdx",{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:true}});
 let profile=null,ordersEnabled=false,channel=null,recoveryEmail="",ordersLoadTimer=null,ordersLoading=false,ordersPending=false,showingArchived=false,ordersPage=0,ordersPageSize=40;
 const $=id=>document.getElementById(id), say=t=>$("msg").textContent=t;
