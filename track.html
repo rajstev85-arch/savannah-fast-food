@@ -34,7 +34,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:24px}
 <li class="step"><span class="dot">1</span><div><b>Order received</b><p>Savannah has received your order</p></div></li>
 <li class="step"><span class="dot">2</span><div><b>Meals being prepared</b><p>We are arranging your meal with our food suppliers</p></div></li>
 <li class="step"><span class="dot">3</span><div><b>Out for delivery</b><p>Your delivery is on its way</p></div></li>
-<li class="step"><span class="dot">4</span><div><b>Delivered</b><p>Your order has been delivered</p></div></li>
+<li class="step"><span class="dot">4</span><div><b>Delivered &amp; paid</b><p>Delivery and payment have both been confirmed</p></div></li>
 </ol>
 <p class="muted" id="updatedAt">Updates automatically while this page is open.</p>
 <button id="refresh">REFRESH ORDER STATUS</button>
@@ -47,12 +47,15 @@ const db=window.supabase.createClient("https://qgdlmpzgkcsldjufprhb.supabase.co"
 const token=new URLSearchParams(location.search).get("t");
 const labels=["Order received","Meals being prepared","Out for delivery","Delivered"];
 const descriptions=["Savannah has received your order","We are arranging your meal with our food suppliers","Your delivery is on its way","Your order has been delivered"];
-function stage(status){if(status==="received")return 0;if(["confirmed","preparing","ready"].includes(status))return 1;if(status==="out_for_delivery")return 2;if(status==="delivered")return 3;return -1}
+function stage(data){const status=data.status;if(status==="delivered")return data.payment_status==="paid"?3:2;if(status==="received")return 0;if(["confirmed","preparing","ready"].includes(status))return 1;if(status==="out_for_delivery")return 2;return -1}
 function render(data){
- const n=stage(data.status),items=[...document.querySelectorAll(".step")];
+ const n=stage(data),items=[...document.querySelectorAll(".step")],awaitingPayment=data.status==="delivered"&&data.payment_status!=="paid";
  document.getElementById("orderRef").textContent="Order reference: "+data.order_ref;
  if(n<0){document.getElementById("currentStatus").textContent=data.status==="cancelled"?"This order was cancelled. Please contact Savannah if you need help.":"This order is no longer progressing.";items.forEach(x=>x.classList.remove("done","current"));return}
- document.getElementById("currentStatus").textContent="Current status: "+labels[n];
+ document.getElementById("currentStatus").textContent=awaitingPayment?"Final confirmation pending: Savannah is waiting for payment to be recorded.":n===3?"Order delivered and payment received. Thank you!":"Current status: "+labels[n];
+ const thirdTitle=items[2].querySelector("b"),thirdText=items[2].querySelector("p");
+ thirdTitle.textContent=awaitingPayment?"Awaiting payment confirmation":"Out for delivery";
+ thirdText.textContent=awaitingPayment?"Staff must confirm payment before this order is marked complete.":"Your delivery is on its way";
  items.forEach((el,i)=>{const complete=i<n||(n===3&&i===3);el.classList.toggle("done",complete);el.classList.toggle("current",i===n&&n<3);el.querySelector(".dot").textContent=complete?"✓":String(i+1)});
  document.getElementById("updatedAt").textContent="Last updated: "+new Date(data.updated_at||data.created_at).toLocaleString("en-KE",{timeZone:"Africa/Nairobi"})+" · This page checks for updates every 15 seconds.";
 }
