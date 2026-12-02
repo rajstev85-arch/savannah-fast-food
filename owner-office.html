@@ -50,8 +50,20 @@ textarea{min-height:85px;resize:vertical}button{background:var(--g);color:white;
 <div class="row"><div style="flex:1;min-width:180px"><label for="reportDate">Report date (Kenya time)</label><input id="reportDate" type="date"></div><div style="flex:1;min-width:140px;align-self:end"><button id="refreshDailyReport">REFRESH REPORT</button></div></div>
 <div class="grid">
 <div class="stat"><span>Orders placed</span><strong id="reportOrders">—</strong></div><div class="stat"><span>Sales ordered</span><strong id="reportSales">—</strong></div><div class="stat"><span>Money collected</span><strong id="reportCollected">—</strong></div><div class="stat"><span>Still unpaid</span><strong id="reportUnpaid">—</strong></div>
-<div class="stat"><span>Food buying costs</span><strong id="reportFoodCost">—</strong></div><div class="stat"><span>Delivery allowance</span><strong id="reportDelivery">—</strong></div><div class="stat"><span>Other recorded expenses</span><strong id="reportOtherExpenses">—</strong></div><div class="stat"><span>Net profit</span><strong id="reportNet">—</strong></div>
+<div class="stat"><span>Food buying costs</span><strong id="reportFoodCost">—</strong></div><div class="stat"><span>Delivery allowance</span><strong id="reportDelivery">—</strong></div><div class="stat"><span>Other recorded expenses</span><strong id="reportOtherExpenses">—</strong></div><div class="stat"><span>Staff payments</span><strong id="reportStaffPayments">—</strong></div><div class="stat"><span>Profit before staff payments</span><strong id="reportPreStaff">—</strong></div><div class="stat"><span>Profit after staff payments</span><strong id="reportNet">—</strong></div>
 </div><p id="reportNote" class="muted" role="status">Choose a date to view the report.</p>
+<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
+<h3>Record staff payment</h3><p class="muted">For launch: one staff member. Record each payment once, on the date you actually pay. It will be deducted from that day's profit report.</p>
+<div class="formgrid">
+<div><label for="staffPayName">Staff member</label><input id="staffPayName" maxlength="160" placeholder="Staff member's name"></div>
+<div><label for="staffPayAmount">Amount paid (KSh)</label><input id="staffPayAmount" type="number" min="1" step="1" placeholder="e.g. 500"></div>
+<div><label for="staffPayDate">Payment date</label><input id="staffPayDate" type="date"></div>
+<div><label for="staffPayMethod">Payment method</label><select id="staffPayMethod"><option value="Cash">Cash</option><option value="M-Pesa">M-Pesa</option><option value="Bank transfer">Bank transfer</option><option value="Other">Other</option></select></div>
+<div class="span2"><label for="staffPayReference">Payment reference (optional)</label><input id="staffPayReference" maxlength="160" placeholder="M-Pesa code or receipt number"></div>
+<div class="span2"><label for="staffPayDetails">Notes (optional)</label><textarea id="staffPayDetails" maxlength="1000" placeholder="e.g. Daily wages, weekly payment, or advance"></textarea></div>
+</div>
+<button id="saveStaffPayment">SAVE STAFF PAYMENT</button><p id="staffPayMsg" class="muted" role="status"></p>
+</div>
 </div>
 <div class="card">
 <h2>Business records</h2><p class="muted">Keep money movements, staff and customer details, supplier information, assets, documents, decisions and company history here.</p>
@@ -127,8 +139,12 @@ async function loadDailyReport(){
  const sales=sum(validPlaced),collected=sum(collectedOrders),outstanding=sum(unpaid),costs=new Map(ownerMenu.map(c=>[c.combo_name,c.buying_cost_kes]));
  let foodCost=0;const missing=new Set();
  for(const o of collectedOrders)for(const item of (o.order_items||[])){const cost=item.buying_cost_kes??costs.get(item.combo_name);if(cost===null||cost===undefined||!Number.isFinite(Number(cost)))missing.add(item.combo_name);else foodCost+=Number(cost)*Number(item.quantity||0)}
- const otherExpenses=(records||[]).filter(r=>!r.archived_at&&r.record_type==="expense"&&r.record_date===date&&r.category!=="Supplier").reduce((n,r)=>n+Number(r.amount_kes||0),0);
+ const dailyExpenses=(records||[]).filter(r=>!r.archived_at&&r.record_type==="expense"&&r.record_date===date);
+ const staffPayments=dailyExpenses.filter(r=>r.category==="Staff").reduce((n,r)=>n+Number(r.amount_kes||0),0);
+ const otherExpenses=dailyExpenses.filter(r=>r.category!=="Supplier"&&r.category!=="Staff").reduce((n,r)=>n+Number(r.amount_kes||0),0);
  const delivery=collectedOrders.length*50;
+ const profitBeforeStaff=collected-foodCost-delivery-otherExpenses;
+ const profitAfterStaff=profitBeforeStaff-staffPayments;
  $("reportOrders").textContent=validPlaced.length.toLocaleString("en-KE");
  $("reportSales").textContent=money(sales);
  $("reportCollected").textContent=money(collected);
@@ -136,11 +152,27 @@ async function loadDailyReport(){
  $("reportFoodCost").textContent=missing.size?"Incomplete":money(foodCost);
  $("reportDelivery").textContent=money(delivery);
  $("reportOtherExpenses").textContent=money(otherExpenses);
- $("reportNet").textContent=missing.size?"Pending":money(collected-foodCost-delivery-otherExpenses);
+ $("reportStaffPayments").textContent=money(staffPayments);
+ $("reportPreStaff").textContent=missing.size?"Pending":money(profitBeforeStaff);
+ $("reportNet").textContent=missing.size?"Pending":money(profitAfterStaff);
  $("reportNote").textContent=missing.size
   ?"Add buying costs in Menu & combo management for: "+Array.from(missing).join(", ")+". Profit will appear once those costs are entered."
-  :"Sales are grouped by order date; money collected, food costs and KSh 50 delivery allowance are grouped by payment date. Other recorded non-supplier expenses use their entered date. Unpaid orders are not counted as collected revenue.";
+  :"Sales are grouped by order date; money collected, food costs and KSh 50 delivery allowance are grouped by payment date. Staff payments and other recorded expenses are deducted on the dates entered. Unpaid orders are not counted as collected revenue.";
 }
+$("staffPayDate").value=todayKenya();
+$("saveStaffPayment").onclick=async()=>{
+ const name=$("staffPayName").value.trim(),amount=Number($("staffPayAmount").value),date=$("staffPayDate").value||todayKenya(),method=$("staffPayMethod").value,reference=$("staffPayReference").value.trim(),details=$("staffPayDetails").value.trim();
+ if(!name){$("staffPayMsg").textContent="Enter the staff member's name.";return}
+ if(!Number.isInteger(amount)||amount<=0){$("staffPayMsg").textContent="Enter a valid payment amount in whole KSh.";return}
+ const btn=$("saveStaffPayment");btn.disabled=true;btn.textContent="SAVING…";$("staffPayMsg").textContent="Recording staff payment…";
+ const payload={record_type:"expense",category:"Staff",title:"Staff payment — "+name,amount_kes:amount,record_date:date,person_name:name,reference:reference||null,details:[ "Payment method: "+method,details ].filter(Boolean).join("\n")};
+ const {error}=await db.from("owner_records").insert(payload);
+ btn.disabled=false;btn.textContent="SAVE STAFF PAYMENT";
+ if(error){$("staffPayMsg").textContent="Payment was not recorded: "+error.message;return}
+ $("staffPayMsg").textContent="Staff payment recorded once in Savannah's private records.";
+ $("staffPayAmount").value="";$("staffPayReference").value="";$("staffPayDetails").value="";
+ await loadRecords();await loadDailyReport();
+};
 $("refreshDailyReport").onclick=loadDailyReport;
 $("reportDate").addEventListener("change",loadDailyReport);
 function renderStats(){const month=today().slice(0,7);const active=records.filter(r=>!r.archived_at);const income=active.filter(r=>r.record_type==="income"&&r.record_date?.startsWith(month)).reduce((a,r)=>a+Number(r.amount_kes||0),0);const expense=active.filter(r=>r.record_type==="expense"&&r.record_date?.startsWith(month)).reduce((a,r)=>a+Number(r.amount_kes||0),0);$("monthIncome").textContent=money(income);$("monthExpense").textContent=money(expense);$("monthNet").textContent=money(income-expense);$("recordCount").textContent=active.length}
