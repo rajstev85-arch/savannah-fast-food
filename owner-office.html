@@ -115,17 +115,34 @@ function todayKenya(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/N
 async function loadDailyReport(){
  const date=$("reportDate").value||todayKenya(),start=new Date(date+"T00:00:00+03:00"),end=new Date(start.getTime()+86400000);
  $("reportNote").textContent="Loading orders and expenses…";
- const {data,error}=await db.from("orders").select("id,total_kes,status,payment_status,created_at,order_items(combo_name,quantity)").gte("created_at",start.toISOString()).lt("created_at",end.toISOString()).limit(1000);
- if(error){$("reportNote").textContent="Could not load daily sales: "+error.message;return}
- const valid=(data||[]).filter(o=>!["rejected","cancelled"].includes(o.status)),paid=valid.filter(o=>o.payment_status==="paid"),unpaid=valid.filter(o=>o.payment_status!=="paid");
- const sum=arr=>arr.reduce((n,o)=>n+Number(o.total_kes||0),0),sales=sum(valid),collected=sum(paid),outstanding=sum(unpaid),costs=new Map(ownerMenu.map(c=>[c.combo_name,c.buying_cost_kes]));
+ const [placedResult,paidResult]=await Promise.all([
+  db.from("orders").select("id,total_kes,status,payment_status,created_at,order_items(combo_name,quantity)").gte("created_at",start.toISOString()).lt("created_at",end.toISOString()).limit(1000),
+  db.from("orders").select("id,total_kes,status,payment_status,paid_at,order_items(combo_name,quantity)").gte("paid_at",start.toISOString()).lt("paid_at",end.toISOString()).limit(1000)
+ ]);
+ if(placedResult.error||paidResult.error){$("reportNote").textContent="Could not load daily sales: "+(placedResult.error||paidResult.error).message;return}
+ const validPlaced=(placedResult.data||[]).filter(o=>!["rejected","cancelled"].includes(o.status));
+ const collectedOrders=(paidResult.data||[]).filter(o=>o.payment_status==="paid"&&!["rejected","cancelled"].includes(o.status));
+ const unpaid=validPlaced.filter(o=>o.payment_status!=="paid");
+ const sum=arr=>arr.reduce((n,o)=>n+Number(o.total_kes||0),0);
+ const sales=sum(validPlaced),collected=sum(collectedOrders),outstanding=sum(unpaid),costs=new Map(ownerMenu.map(c=>[c.combo_name,c.buying_cost_kes]));
  let foodCost=0;const missing=new Set();
- for(const o of paid)for(const item of (o.order_items||[])){const cost=costs.get(item.combo_name);if(cost===null||cost===undefined||!Number.isFinite(Number(cost)))missing.add(item.combo_name);else foodCost+=Number(cost)*Number(item.quantity||0)}
- const otherExpenses=(records||[]).filter(r=>!r.archived_at&&r.record_type==="expense"&&r.record_date===date&&r.category!=="Supplier").reduce((n,r)=>n+Number(r.amount_kes||0),0),delivery=paid.length*50;
- $("reportOrders").textContent=valid.length.toLocaleString("en-KE");$("reportSales").textContent=money(sales);$("reportCollected").textContent=money(collected);$("reportUnpaid").textContent=money(outstanding);$("reportFoodCost").textContent=missing.size?"Incomplete":money(foodCost);$("reportDelivery").textContent=money(delivery);$("reportOtherExpenses").textContent=money(otherExpenses);$("reportNet").textContent=missing.size?"Pending":money(collected-foodCost-delivery-otherExpenses);
- $("reportNote").textContent=missing.size?"Add buying costs in Menu & combo management for: "+Array.from(missing).join(", ")+". Profit will appear once those costs are entered.":"Based on paid orders, saved combo buying costs, KSh 50 delivery allowance per paid order, and recorded non-supplier expenses. Unpaid orders are shown separately and are not counted as collected revenue.";
+ for(const o of collectedOrders)for(const item of (o.order_items||[])){const cost=costs.get(item.combo_name);if(cost===null||cost===undefined||!Number.isFinite(Number(cost)))missing.add(item.combo_name);else foodCost+=Number(cost)*Number(item.quantity||0)}
+ const otherExpenses=(records||[]).filter(r=>!r.archived_at&&r.record_type==="expense"&&r.record_date===date&&r.category!=="Supplier").reduce((n,r)=>n+Number(r.amount_kes||0),0);
+ const delivery=collectedOrders.length*50;
+ $("reportOrders").textContent=validPlaced.length.toLocaleString("en-KE");
+ $("reportSales").textContent=money(sales);
+ $("reportCollected").textContent=money(collected);
+ $("reportUnpaid").textContent=money(outstanding);
+ $("reportFoodCost").textContent=missing.size?"Incomplete":money(foodCost);
+ $("reportDelivery").textContent=money(delivery);
+ $("reportOtherExpenses").textContent=money(otherExpenses);
+ $("reportNet").textContent=missing.size?"Pending":money(collected-foodCost-delivery-otherExpenses);
+ $("reportNote").textContent=missing.size
+  ?"Add buying costs in Menu & combo management for: "+Array.from(missing).join(", ")+". Profit will appear once those costs are entered."
+  :"Sales are grouped by order date; money collected, food costs and KSh 50 delivery allowance are grouped by payment date. Other recorded non-supplier expenses use their entered date. Unpaid orders are not counted as collected revenue.";
 }
-$("refreshDailyReport").onclick=loadDailyReport;$("reportDate").addEventListener("change",loadDailyReport);
+$("refreshDailyReport").onclick=loadDailyReport;
+$("reportDate").addEventListener("change",loadDailyReport);
 function renderStats(){const month=today().slice(0,7);const active=records.filter(r=>!r.archived_at);const income=active.filter(r=>r.record_type==="income"&&r.record_date?.startsWith(month)).reduce((a,r)=>a+Number(r.amount_kes||0),0);const expense=active.filter(r=>r.record_type==="expense"&&r.record_date?.startsWith(month)).reduce((a,r)=>a+Number(r.amount_kes||0),0);$("monthIncome").textContent=money(income);$("monthExpense").textContent=money(expense);$("monthNet").textContent=money(income-expense);$("recordCount").textContent=active.length}
 function renderRecords(){const q=$("search").value.trim().toLowerCase(),cat=$("filterCategory").value;const list=records.filter(r=>Boolean(r.archived_at)===showArchived&&(!cat||r.category===cat)&&(!q||[r.title,r.person_name,r.contact,r.reference,r.details,r.category].some(v=>String(v||"").toLowerCase().includes(q))));$("records").innerHTML=list.length?list.map(r=>'<article class="record"><h3>'+esc(r.title)+'</h3><div><span class="tag">'+esc(r.category)+'</span><span class="tag">'+esc(r.record_type)+'</span>'+(r.amount_kes!==null?'<span class="tag">'+money(r.amount_kes)+'</span>':'')+'</div><p class="small">'+esc(r.record_date)+(r.person_name?' · '+esc(r.person_name):'')+(r.reference?' · Ref: '+esc(r.reference):'')+'</p>'+(r.contact?'<p class="small">Contact: '+esc(r.contact)+'</p>':'')+(r.details?'<p>'+esc(r.details).replace(/\n/g,"<br>")+'</p>':'')+(r.document_url?'<p><a href="'+esc(r.document_url)+'" target="_blank" rel="noopener">Open linked document</a></p>':'')+'<div class="record-actions"><button onclick="editRecord(\''+r.id+'\')">EDIT</button><button class="secondary" onclick="archiveRecord(\''+r.id+'\','+(showArchived?'false':'true')+')">'+(showArchived?'RESTORE':'ARCHIVE')+'</button></div></article>').join(""):'<p class="muted">No records found in this view. Add a record to start building Savannah’s history.</p>'}
 $("newRecord").onclick=()=>openForm();$("cancelForm").onclick=()=>{$("recordForm").classList.add("hidden");editingId=null};
