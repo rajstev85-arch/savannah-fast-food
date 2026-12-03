@@ -104,9 +104,12 @@ async function loadOrdersNow(){
    return '<div class="order"><b>Order '+o.id+'</b> <span class="pill">'+esc(o.status)+'</span><p>'+esc(o.customer_name)+' · '+esc(o.customer_phone)+'<br>'+esc(o.delivery_location||"")+'</p><p>'+items+'</p><b>KSh '+Number(o.total_kes||0).toLocaleString("en-KE")+'</b><p class="muted">Payment: '+(o.payment_status==="paid"?"PAID":"AWAITING PAYMENT")+' · Ordered: '+new Date(o.created_at).toLocaleString()+' · Archived: '+new Date(o.archived_at).toLocaleString()+'</p><button class="secondary" onclick="restoreArchivedOrder(&quot;'+o.id+'&quot;)">RESTORE TO ACTIVE ORDERS</button></div>'
   }).join("");return;
  }
- const {data:handlers,error:handlerError}=await db.rpc("get_savannah_order_handlers");
+ const [{data:handlers,error:handlerError},{data:contactLogs,error:contactLogError}]=await Promise.all([db.rpc("get_savannah_order_handlers"),db.rpc("get_savannah_customer_contact_logs")]);
  if(handlerError){$("orders").textContent="Orders loaded, but staff responsibility could not be checked: "+handlerError.message;return}
  const handlerMap=new Map((handlers||[]).map(h=>[h.order_id,h]));
+ const contactLogMap=new Map();
+ (contactLogs||[]).forEach(log=>{if(!contactLogMap.has(log.order_id))contactLogMap.set(log.order_id,[]);contactLogMap.get(log.order_id).push(log)});
+ window.savannahContactTargets=new Map(rows.map(o=>[o.id,{phone:o.customer_phone,name:o.customer_name}]));
  const transitions={received:["confirmed","RECEIVE ORDER"],confirmed:["out_for_delivery","START DELIVERY"],preparing:["out_for_delivery","START DELIVERY"],ready:["out_for_delivery","START DELIVERY"],out_for_delivery:["delivered","CONFIRM DELIVERY"],delivered:null,rejected:null,cancelled:null};
  $("orders").innerHTML=rows.map(o=>{
   const items=(o.order_items||[]).map(i=>(i.combo_name||i.item_name||"Combo")+" × "+i.quantity).join("<br>");
@@ -119,16 +122,37 @@ async function loadOrdersNow(){
   const contactPhone=rawPhone.startsWith("0")?"254"+rawPhone.slice(1):rawPhone.startsWith("254")?rawPhone:"254"+rawPhone;
   const canContact=profile?.staff_role==="owner"||isMine;
   const contactActions=canContact&&/^254[17]\d{8}$/.test(contactPhone)
-   ?'<div class="row" style="margin:10px 0"><a href="tel:'+contactPhone+'" style="display:block;flex:1;text-align:center;background:#656967;color:white;text-decoration:none;padding:12px;border-radius:10px;font-weight:800">CALL CUSTOMER</a><a href="https://wa.me/'+contactPhone+'?text='+encodeURIComponent("Hello "+o.customer_name+", this is Savannah Fast Food regarding your order "+o.id+".")+'" target="_blank" rel="noopener" style="display:block;flex:1;text-align:center;background:#006341;color:white;text-decoration:none;padding:12px;border-radius:10px;font-weight:800">WHATSAPP CUSTOMER</a></div>'
+   ?'<div class="row" style="margin:10px 0"><button class="secondary" onclick="contactCustomer(&quot;'+o.id+'&quot;,&quot;call&quot;)">CALL CUSTOMER</button><button onclick="contactCustomer(&quot;'+o.id+'&quot;,&quot;whatsapp&quot;)">WHATSAPP CUSTOMER</button></div>'
    :canContact?'<p class="muted">Customer phone number is not in a valid Kenyan format.</p>':!h?.handled_by?'<p class="muted">Claim this order to contact the customer.</p>':'';
+  const logs=contactLogMap.get(o.id)||[];
+  const contactHistory=contactLogError?'<p class="muted">Communication history could not be loaded.</p>':logs.length?'<details class="muted" style="margin:8px 0"><summary>Communication history ('+logs.length+')</summary>'+logs.map(log=>'<p>'+esc(log.channel.toUpperCase())+' · '+esc(log.contacted_by_name)+' · '+new Date(log.created_at).toLocaleString()+'</p>').join('')+'</details>':'<p class="muted" style="margin:8px 0">No customer contact attempts logged yet.</p>';
 
-  return '<div class="order"><b>Order '+o.id+'</b> <span class="pill">'+(o.status==="delivered"&&o.payment_status!=="paid"?"AWAITING PAYMENT":o.status==="delivered"?"DELIVERED & PAID":String(o.status||"received").toUpperCase())+'</span><p>'+esc(o.customer_name)+' · '+esc(o.customer_phone)+'<br>'+esc(o.delivery_location||"")+'</p><p>'+items+'</p><b>KSh '+Number(o.total_kes||0).toLocaleString("en-KE")+'</b><p class="muted">Payment: '+(o.payment_status==="paid"?"PAID":"AWAITING PAYMENT")+' · '+new Date(o.created_at).toLocaleString()+'</p><p class="muted"><b>Handled by:</b> '+esc(claimedBy)+esc(claimedAt)+'</p>'+contactActions+actionButton+'<button class="secondary" '+(claimDisabled||isMine?"disabled":"")+' onclick="claim(&quot;'+o.id+'&quot;)">'+claimLabel+'</button>'+(o.status==="delivered"&&o.payment_status!=="paid"?'<button onclick="markPaid(&quot;'+o.id+'&quot;)">RECEIVED & PAID</button>':'')+'</div>'
+  return '<div class="order"><b>Order '+o.id+'</b> <span class="pill">'+(o.status==="delivered"&&o.payment_status!=="paid"?"AWAITING PAYMENT":o.status==="delivered"?"DELIVERED & PAID":String(o.status||"received").toUpperCase())+'</span><p>'+esc(o.customer_name)+' · '+esc(o.customer_phone)+'<br>'+esc(o.delivery_location||"")+'</p><p>'+items+'</p><b>KSh '+Number(o.total_kes||0).toLocaleString("en-KE")+'</b><p class="muted">Payment: '+(o.payment_status==="paid"?"PAID":"AWAITING PAYMENT")+' · '+new Date(o.created_at).toLocaleString()+'</p><p class="muted"><b>Handled by:</b> '+esc(claimedBy)+esc(claimedAt)+'</p>'+contactActions+contactHistory+actionButton+'<button class="secondary" '+(claimDisabled||isMine?"disabled":"")+' onclick="claim(&quot;'+o.id+'&quot;)">'+claimLabel+'</button>'+(o.status==="delivered"&&o.payment_status!=="paid"?'<button onclick="markPaid(&quot;'+o.id+'&quot;)">RECEIVED & PAID</button>':'')+'</div>'
  }).join("");
 }
 function updateOrderStats(rows){const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Nairobi",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());const n=s=>rows.filter(o=>o.status===s).length;$("statNew").textContent=rows.filter(o=>["received","confirmed"].includes(o.status)&&!o.archived_at).length;$("statPreparing").textContent=n("preparing")+n("ready");$("statDelivery").textContent=n("out_for_delivery");$("statDelivered").textContent=rows.filter(o=>o.status==="delivered"&&o.payment_status==="paid"&&new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Nairobi",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(o.updated_at||o.created_at))===today).length;}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const orderActionsInFlight=new Set();
 window.updateStatus=async(id,next)=>{const labels={confirmed:"receive this order",out_for_delivery:"start delivery for this order",delivered:"confirm this order is delivered"};if(!labels[next])return say("Invalid order step. Follow Receive Order, Start Delivery, Confirm Delivery, then Received & Paid.");if(orderActionsInFlight.has(id))return;orderActionsInFlight.add(id);say(next==="confirmed"?"Receiving order…":"Updating delivery status…");try{const {error}=await db.rpc("update_savannah_order_status",{p_order_id:id,p_status:next,p_note:null});if(error)say("Could not update order: "+error.message);else{say(({confirmed:"Order received successfully.",out_for_delivery:"Order marked as out for delivery.",delivered:"Delivery confirmed. Record payment when the customer pays."})[next]);await loadOrders()}}catch(e){say("Could not update order: "+(e.message||"Please try again."))}finally{orderActionsInFlight.delete(id)}};
+window.contactCustomer=async(id,channel)=>{
+ const target=window.savannahContactTargets?.get(id);
+ if(!target)return say("Customer details are not loaded. Refresh orders and try again.");
+ const digits=String(target.phone||"").replace(/\D/g,"");
+ const phone=digits.startsWith("0")?"254"+digits.slice(1):digits.startsWith("254")?digits:"254"+digits;
+ if(!/^254[17]\d{8}$/.test(phone))return say("Customer phone number is not in a valid Kenyan format.");
+ if(channel!=="call"&&channel!=="whatsapp")return say("Invalid contact method.");
+ const waWindow=channel==="whatsapp"?window.open("about:blank","_blank"):null;
+ if(channel==="whatsapp"&&!waWindow)return say("Allow pop-ups for Savannah so WhatsApp can open.");
+ const {error}=await db.rpc("log_savannah_customer_contact",{p_order_id:id,p_channel:channel});
+ if(error){if(waWindow)waWindow.close();return say("Contact attempt was not logged, so the contact action was stopped: "+error.message);}
+ say((channel==="call"?"Call":"WhatsApp")+" contact attempt recorded.");
+ if(channel==="whatsapp"){
+  const message="Hello "+target.name+", this is Savannah Fast Food regarding your order "+id+".";
+  waWindow.location.href="https://wa.me/"+phone+"?text="+encodeURIComponent(message);
+ }else{
+  window.location.href="tel:"+phone;
+ }
+};
 window.claim=async id=>{const {data,error}=await db.rpc("claim_savannah_order",{p_order_id:id});say(error?error.message:(data?"Order assigned to you.":"Another staff member has already claimed this order."));if(!error)loadOrders()};
 window.markPaid=async id=>{const key=id+":paid";if(orderActionsInFlight.has(key))return;orderActionsInFlight.add(key);say("Recording received payment…");try{const {error}=await db.rpc("mark_savannah_order_paid",{p_order_id:id});if(error)say("Could not record payment: "+error.message);else{say("Payment marked as received. Order completed.");await loadOrders()}}catch(e){say("Could not record payment: "+(e.message||"Please try again."))}finally{orderActionsInFlight.delete(key)}};
 db.auth.getSession().then(({data})=>{if(data.session){if(isStaffInvite)showStaffInvitePasswordSetup();else boot()}});
