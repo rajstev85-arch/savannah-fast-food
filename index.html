@@ -42,7 +42,7 @@
 </div></div></section>\n<input class="search" id="search" placeholder="Search for a combo…" aria-label="Search combos"><div class="filters" id="filters"></div><h3 style="color:#006341">Our Combo Menu</h3><div id="menu" class="grid">Loading approved combos…</div>
 <section class="panel" id="order"><h3>Your shopping cart</h3><div id="cartItems">Your cart is empty.</div><p><b>Total: KSh <span id="total">0</span></b></p>
 <label for="customer">Your name</label><input id="customer" autocomplete="name" placeholder="Enter your name"><label for="customerPhone">Your phone number</label><input id="customerPhone" type="tel" autocomplete="tel" inputmode="tel" placeholder="e.g. 07XXXXXXXX"><label for="location">Delivery location <span aria-hidden="true">*</span></label><input id="location" required aria-required="true" minlength="3" maxlength="300" autocomplete="street-address" placeholder="Enter your area, estate, street or nearby landmark"><label for="instructions">Extra instructions (optional)</label><textarea id="instructions" placeholder="Any additional instructions"></textarea>
-<button class="order" id="sendOrder">PLACE ORDER</button><p style="font-size:12px">Enter a clear estate, street and nearby landmark. Our team will contact you if clarification is needed. Payment is after delivery.</p><p id="orderStatus" role="status" aria-live="polite"></p></section></main>
+<div id="duplicateWarning" role="alert" aria-live="polite" style="display:none;margin:12px 0;padding:14px;border:2px solid #d18a19;border-radius:10px;background:#fff5df"><b>Possible duplicate order</b><p id="duplicateMessage" style="margin:8px 0"></p><button type="button" id="confirmSeparateOrder" style="background:#006341;color:white;border:0;border-radius:8px;padding:11px;font-weight:bold;width:100%;margin-bottom:7px">YES, PLACE A SEPARATE ORDER</button><button type="button" id="cancelDuplicateOrder" style="background:#eee;color:#26332a;border:0;border-radius:8px;padding:11px;font-weight:bold;width:100%">NO, KEEP MY PREVIOUS ORDER</button></div><button class="order" id="sendOrder">PLACE ORDER</button><p style="font-size:12px">Enter a clear estate, street and nearby landmark. Our team will contact you if clarification is needed. Payment is after delivery.</p><p id="orderStatus" role="status" aria-live="polite"></p></section></main>
 <div class="cartbar"><span>🛒 Cart: <b id="count">0</b> items</span><button id="viewCart">VIEW CART</button></div><footer><b>SAVANNAH FAST FOOD</b><p>Nyahururu, Laikipia County, Kenya</p><p>Orders are handled directly through Savannah. Our team will contact you when needed.</p><p>Free delivery • Pay after delivery</p><a href="./staff.html" style="color:#ffd18a">Staff sign in</a></footer>
 <script>
 window.savannahSupabaseReady=(async()=>{if(window.supabase?.createClient)return true;const urls=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","https://unpkg.com/@supabase/supabase-js@2","https://cdnjs.cloudflare.com/ajax/libs/supabase/2.49.1/supabase.min.js"];for(const url of urls){try{await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=url;s.onload=resolve;s.onerror=reject;document.head.appendChild(s)});if(window.supabase?.createClient)return true}catch(e){console.warn("Supabase SDK CDN failed:",url)}}return false})();
@@ -66,7 +66,7 @@ family:["https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&f
 };
 
 const photoKey=c=>/white coffee/i.test(c.combo_name)?"whiteCoffee":/chicken|kienyeji/i.test(c.combo_name)?"chicken":/choma/i.test(c.combo_name)?"choma":/pilau|mukimo/i.test(c.combo_name)?"pilau":/chapati/i.test(c.combo_name)?"chapati":/chips/i.test(c.combo_name)?"fries":/sandwich/i.test(c.combo_name)?"sandwich":/toast|breakfast/i.test(c.combo_name)?"toast":/snack|roll/i.test(c.combo_name)?"snacks":"family";
-let meals=[],cart={},category="All",closed=true,placing=false,deferredPrompt=null;
+let meals=[],cart={},category="All",closed=true,placing=false,duplicateConfirmed=false,deferredPrompt=null;
 const $=id=>document.getElementById(id),money=n=>Number(n).toLocaleString("en-KE");
 function kenyaMinutes(){const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Nairobi",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());return Number(p.find(x=>x.type==="hour").value)*60+Number(p.find(x=>x.type==="minute").value)}
 function hoursCheck(){const n=kenyaMinutes(),op=510,cl=1080;closed=n<op||n>=cl;const wait=n<op?op-n:1440-n+op;$("hours").textContent=closed?"Ordering is closed. Opens in "+Math.floor(wait/60)+"h "+wait%60+"m. You can still browse.":"We are OPEN! Closing in "+Math.floor((cl-n)/60)+"h "+(cl-n)%60+"m.";$("sendOrder").disabled=closed||placing;renderMenu();renderCart()}
@@ -105,24 +105,32 @@ async function placeOrder(){
  if(loc.length<3){status("Please enter your delivery location, such as your area, estate, street or a nearby landmark.",true);$("location").focus();return;}
  const items=Object.entries(cart).map(([id,quantity])=>{const m=meals.find(x=>x.id===id);return m?{combo_name:m.name,quantity}:null}).filter(Boolean);
  if(!items.length){status("Please add an approved combo to your cart.",true);return;}
- placing=true;$("sendOrder").disabled=true;$("sendOrder").textContent="SUBMITTING ORDER…";status("Submitting your order securely to Savannah…");
+ placing=true;$("sendOrder").disabled=true;$("sendOrder").textContent="CHECKING ORDER…";$("duplicateWarning").style.display="none";
  try{
+  if(!duplicateConfirmed){
+   const {data:possibleDuplicate,error:duplicateError}=await db.rpc("find_savannah_recent_duplicate",{p_customer_phone:p,p_delivery_location:loc,p_items:items});
+   if(duplicateError)throw new Error("We could not complete the duplicate-order safety check. Please try again.");
+   if(Array.isArray(possibleDuplicate)&&possibleDuplicate.length){
+    const previous=possibleDuplicate[0],when=new Date(previous.created_at).toLocaleTimeString("en-KE",{hour:"2-digit",minute:"2-digit"});
+    $("duplicateMessage").textContent="A very similar order from this phone number and delivery location was submitted at "+when+". Previous order reference: "+previous.order_id+". If you meant to order twice, confirm below.";
+    $("duplicateWarning").style.display="block";$("duplicateWarning").scrollIntoView({behavior:"smooth",block:"center"});
+    status("Please check the possible duplicate order below.",true);
+    placing=false;$("sendOrder").disabled=false;$("sendOrder").textContent="PLACE ORDER";return;
+   }
+  }
+  $("sendOrder").textContent="SUBMITTING ORDER…";status("Submitting your order securely to Savannah…");
   const {data:orderId,error}=await db.rpc("submit_savannah_order_v2",{p_customer_name:name,p_customer_phone:p,p_delivery_location:loc,p_instructions:notes,p_items:items});
-  if(error)throw error;
-  if(!orderId)throw new Error("No order reference was returned.");
-  let trackingUrl="";
-  const {data:trackingToken,error:trackingError}=await db.rpc("create_savannah_tracking_link",{p_order_id:orderId,p_customer_phone:p});
+  if(error)throw error;if(!orderId)throw new Error("No order reference was returned.");
+  let trackingUrl="";const {data:trackingToken,error:trackingError}=await db.rpc("create_savannah_tracking_link",{p_order_id:orderId,p_customer_phone:p});
   if(!trackingError&&trackingToken)trackingUrl="https://rajstev85-arch.github.io/savannah-fast-food/track.html?t="+encodeURIComponent(trackingToken);
-  cart={};renderCart();
-  $("orderStatus").style.color="#006341";
+  cart={};renderCart();duplicateConfirmed=false;$("duplicateWarning").style.display="none";$("orderStatus").style.color="#006341";
   $("orderStatus").innerHTML='<strong>ORDER RECEIVED SUCCESSFULLY!</strong><br>Your order is safely recorded with Savannah.<br><strong>Order reference:</strong> '+esc(orderId)+(trackingUrl?'<br><a href="'+esc(trackingUrl)+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;padding:10px 14px;background:#006341;color:white;border-radius:8px;text-decoration:none;font-weight:bold">TRACK YOUR ORDER</a>':'<br>Please keep this reference and contact Savannah if you need an update.')+'<br><small>Our staff will review your order. Payment is after delivery.</small>';
-  $("sendOrder").textContent="ORDER RECEIVED";$("sendOrder").disabled=true;
-  $("customer").value="";$("customerPhone").value="";$("location").value="";$("instructions").value="";
- }catch(e){
-  console.error(e);status("We could not submit your order: "+(e.message||"Please try again."),true);
-  $("sendOrder").textContent="PLACE ORDER";$("sendOrder").disabled=false;
- }finally{placing=false;}
+  $("sendOrder").textContent="ORDER RECEIVED";$("sendOrder").disabled=true;$("customer").value="";$("customerPhone").value="";$("location").value="";$("instructions").value="";
+ }catch(e){console.error(e);status("We could not submit your order: "+(e.message||"Please try again."),true);$("sendOrder").textContent="PLACE ORDER";$("sendOrder").disabled=false;duplicateConfirmed=false;}
+ finally{placing=false;}
 }
+$("confirmSeparateOrder").addEventListener("click",()=>{if(placing)return;duplicateConfirmed=true;$("duplicateWarning").style.display="none";placeOrder();});
+$("cancelDuplicateOrder").addEventListener("click",()=>{duplicateConfirmed=false;$("duplicateWarning").style.display="none";status("No new order was placed. Your previous order remains unchanged.");});
 $("search").addEventListener("input",renderMenu);$("filters").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(b){category=b.dataset.cat;renderFilters();renderMenu()}});$("menu").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(b)add(b.dataset.add,1)});$("cartItems").addEventListener("click",e=>{const b=e.target.closest("[data-minus],[data-plus]");if(b)add(b.dataset.minus||b.dataset.plus,b.dataset.minus?-1:1)});$("sendOrder").onclick=placeOrder;$("viewCart").onclick=()=>$("order").scrollIntoView({behavior:"smooth"});
 let installPrompt=null;
 const isStandalone=()=>window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
