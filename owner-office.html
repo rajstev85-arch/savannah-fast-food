@@ -55,7 +55,7 @@ textarea{min-height:85px;resize:vertical}button{background:var(--g);color:white;
 <h2>Daily sales & profit report</h2><p class="muted">Owner-only figures from actual Savannah orders. Profit is shown only when buying costs are entered for every combo sold.</p>
 <div class="row"><div style="flex:1;min-width:180px"><label for="reportDate">Report date (Kenya time)</label><input id="reportDate" type="date"></div><div style="flex:1;min-width:140px;align-self:end"><button id="refreshDailyReport">REFRESH REPORT</button></div></div>
 <div class="grid">
-<div class="stat"><span>Orders placed</span><strong id="reportOrders">—</strong></div><div class="stat"><span>Sales ordered</span><strong id="reportSales">—</strong></div><div class="stat"><span>Money collected</span><strong id="reportCollected">—</strong></div><div class="stat"><span>Still unpaid</span><strong id="reportUnpaid">—</strong></div>
+<div class="stat"><span>Orders placed</span><strong id="reportOrders">—</strong></div><div class="stat"><span>Sales ordered</span><strong id="reportSales">—</strong></div><div class="stat"><span>Money collected</span><strong id="reportCollected">—</strong></div><div class="stat"><span>Still unpaid</span><strong id="reportUnpaid">—</strong></div><div class="stat"><span>Rewards points redeemed</span><strong id="reportRewardsUsed">—</strong></div>
 <div class="stat"><span>Food buying costs</span><strong id="reportFoodCost">—</strong></div><div class="stat"><span>Delivery allowance</span><strong id="reportDelivery">—</strong></div><div class="stat"><span>Other recorded expenses</span><strong id="reportOtherExpenses">—</strong></div><div class="stat"><span>Staff payments</span><strong id="reportStaffPayments">—</strong></div><div class="stat"><span>Profit before staff payments</span><strong id="reportPreStaff">—</strong></div><div class="stat"><span>Profit after staff payments</span><strong id="reportNet">—</strong></div>
 </div><p id="reportNote" class="muted" role="status">Choose a date to view the report.</p>
 <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
@@ -101,7 +101,7 @@ textarea{min-height:85px;resize:vertical}button{background:var(--g);color:white;
 <div class="stat"><span>Delivered & paid</span><strong id="closeCompleted">—</strong></div>
 <div class="stat"><span>Cancelled / rejected</span><strong id="closeCancelled">—</strong></div>
 <div class="stat"><span>Still in progress / unpaid</span><strong id="closePending">—</strong></div>
-<div class="stat"><span>Money collected today</span><strong id="closeCollected">—</strong></div>
+<div class="stat"><span>Money collected today</span><strong id="closeCollected">—</strong></div><div class="stat"><span>Rewards points redeemed</span><strong id="closeRewardsUsed">—</strong></div>
 <div class="stat"><span>Outstanding from today's orders</span><strong id="closeOutstanding">—</strong></div>
 <div class="stat"><span>Supplier food costs</span><strong id="closeFoodCost">—</strong></div>
 <div class="stat"><span>Delivery allowance</span><strong id="closeDelivery">—</strong></div>
@@ -186,8 +186,8 @@ async function loadDailyClosingReport(){
  const date=$("reportDate").value||todayKenya(),start=new Date(date+"T00:00:00+03:00"),end=new Date(start.getTime()+86400000);
  $("closingNote").textContent="Preparing closing figures…";
  const [ordersResult,paidResult]=await Promise.all([
-  db.from("orders").select("id,total_kes,status,payment_status,created_at,paid_at,order_items(combo_name,quantity,buying_cost_kes)").gte("created_at",start.toISOString()).lt("created_at",end.toISOString()).limit(1000),
-  db.from("orders").select("id,total_kes,status,payment_status,paid_at,order_items(combo_name,quantity,buying_cost_kes)").gte("paid_at",start.toISOString()).lt("paid_at",end.toISOString()).eq("payment_status","paid").limit(1000)
+  db.from("orders").select("id,total_kes,rewards_points_redeemed,status,payment_status,created_at,paid_at,order_items(combo_name,quantity,buying_cost_kes)").gte("created_at",start.toISOString()).lt("created_at",end.toISOString()).limit(1000),
+  db.from("orders").select("id,total_kes,rewards_points_redeemed,status,payment_status,paid_at,order_items(combo_name,quantity,buying_cost_kes)").gte("paid_at",start.toISOString()).lt("paid_at",end.toISOString()).eq("payment_status","paid").limit(1000)
  ]);
  if(ordersResult.error||paidResult.error){$("closingNote").textContent="Could not prepare closing report: "+(ordersResult.error||paidResult.error).message;return}
  const all=ordersResult.data||[],valid=all.filter(o=>!["rejected","cancelled"].includes(o.status));
@@ -196,6 +196,7 @@ async function loadDailyClosingReport(){
  const pending=valid.filter(o=>!(o.status==="delivered"&&o.payment_status==="paid"));
  const collectedOrders=(paidResult.data||[]).filter(o=>!["rejected","cancelled"].includes(o.status));
  const sum=arr=>arr.reduce((n,o)=>n+Number(o.total_kes||0),0);
+ const cashSum=arr=>arr.reduce((n,o)=>n+Math.max(0,Number(o.total_kes||0)-Number(o.rewards_points_redeemed||0)),0);
  const outstanding=valid.filter(o=>o.payment_status!=="paid");
  const costMap=new Map(ownerMenu.map(c=>[c.combo_name,c.buying_cost_kes]));
  let foodCost=0;const missing=new Set();
@@ -203,14 +204,15 @@ async function loadDailyClosingReport(){
  const dayExpenses=(records||[]).filter(r=>!r.archived_at&&r.record_type==="expense"&&r.record_date===date);
  const staff=dayExpenses.filter(r=>r.category==="Staff").reduce((n,r)=>n+Number(r.amount_kes||0),0);
  const other=dayExpenses.filter(r=>r.category!=="Supplier"&&r.category!=="Staff").reduce((n,r)=>n+Number(r.amount_kes||0),0);
- const delivery=collectedOrders.length*50,received=sum(collectedOrders);
+ const delivery=collectedOrders.length*50,received=cashSum(collectedOrders),rewardsUsed=collectedOrders.reduce((n,o)=>n+Number(o.rewards_points_redeemed||0),0);
  const net=received-foodCost-delivery-staff-other;
  $("closeOrders").textContent=all.length.toLocaleString("en-KE");
  $("closeCompleted").textContent=completed.length.toLocaleString("en-KE");
  $("closeCancelled").textContent=cancelled.length.toLocaleString("en-KE");
  $("closePending").textContent=pending.length.toLocaleString("en-KE");
  $("closeCollected").textContent=money(received);
- $("closeOutstanding").textContent=money(sum(outstanding));
+ $("closeRewardsUsed").textContent=money(rewardsUsed);
+ $("closeOutstanding").textContent=money(cashSum(outstanding));
  $("closeFoodCost").textContent=missing.size?"Incomplete":money(foodCost);
  $("closeDelivery").textContent=money(delivery);
  $("closeOtherExpenses").textContent=money(other);
@@ -224,15 +226,16 @@ async function loadDailyReport(){
  const date=$("reportDate").value||todayKenya(),start=new Date(date+"T00:00:00+03:00"),end=new Date(start.getTime()+86400000);
  $("reportNote").textContent="Loading orders and expenses…";
  const [placedResult,paidResult]=await Promise.all([
-  db.from("orders").select("id,total_kes,status,payment_status,created_at,order_items(combo_name,quantity,buying_cost_kes)").gte("created_at",start.toISOString()).lt("created_at",end.toISOString()).limit(1000),
-  db.from("orders").select("id,total_kes,status,payment_status,paid_at,order_items(combo_name,quantity,buying_cost_kes)").gte("paid_at",start.toISOString()).lt("paid_at",end.toISOString()).limit(1000)
+  db.from("orders").select("id,total_kes,rewards_points_redeemed,status,payment_status,created_at,order_items(combo_name,quantity,buying_cost_kes)").gte("created_at",start.toISOString()).lt("created_at",end.toISOString()).limit(1000),
+  db.from("orders").select("id,total_kes,rewards_points_redeemed,status,payment_status,paid_at,order_items(combo_name,quantity,buying_cost_kes)").gte("paid_at",start.toISOString()).lt("paid_at",end.toISOString()).limit(1000)
  ]);
  if(placedResult.error||paidResult.error){$("reportNote").textContent="Could not load daily sales: "+(placedResult.error||paidResult.error).message;return}
  const validPlaced=(placedResult.data||[]).filter(o=>!["rejected","cancelled"].includes(o.status));
  const collectedOrders=(paidResult.data||[]).filter(o=>o.payment_status==="paid"&&!["rejected","cancelled"].includes(o.status));
  const unpaid=validPlaced.filter(o=>o.payment_status!=="paid");
  const sum=arr=>arr.reduce((n,o)=>n+Number(o.total_kes||0),0);
- const sales=sum(validPlaced),collected=sum(collectedOrders),outstanding=sum(unpaid),costs=new Map(ownerMenu.map(c=>[c.combo_name,c.buying_cost_kes]));
+ const cashSum=arr=>arr.reduce((n,o)=>n+Math.max(0,Number(o.total_kes||0)-Number(o.rewards_points_redeemed||0)),0);
+ const sales=sum(validPlaced),collected=cashSum(collectedOrders),outstanding=cashSum(unpaid),rewardsUsed=collectedOrders.reduce((n,o)=>n+Number(o.rewards_points_redeemed||0),0),costs=new Map(ownerMenu.map(c=>[c.combo_name,c.buying_cost_kes]));
  let foodCost=0;const missing=new Set();
  for(const o of collectedOrders)for(const item of (o.order_items||[])){const cost=item.buying_cost_kes??costs.get(item.combo_name);if(cost===null||cost===undefined||!Number.isFinite(Number(cost)))missing.add(item.combo_name);else foodCost+=Number(cost)*Number(item.quantity||0)}
  const dailyExpenses=(records||[]).filter(r=>!r.archived_at&&r.record_type==="expense"&&r.record_date===date);
@@ -245,6 +248,7 @@ async function loadDailyReport(){
  $("reportSales").textContent=money(sales);
  $("reportCollected").textContent=money(collected);
  $("reportUnpaid").textContent=money(outstanding);
+ $("reportRewardsUsed").textContent=money(rewardsUsed);
  $("reportFoodCost").textContent=missing.size?"Incomplete":money(foodCost);
  $("reportDelivery").textContent=money(delivery);
  $("reportOtherExpenses").textContent=money(otherExpenses);
@@ -271,8 +275,8 @@ async function loadPerformanceReport(){
  }
  $("performanceNote").textContent="Preparing "+(mode==="month"?"monthly":"weekly")+" performance…";
  const [placedResult,paidResult]=await Promise.all([
-  db.from("orders").select("id,total_kes,status,payment_status,created_at,order_items(combo_name,quantity,unit_price_kes,line_total_kes,buying_cost_kes)").gte("created_at",start.toISOString()).lt("created_at",end.toISOString()).limit(1000),
-  db.from("orders").select("id,total_kes,status,payment_status,paid_at,order_items(combo_name,quantity,unit_price_kes,line_total_kes,buying_cost_kes)").gte("paid_at",start.toISOString()).lt("paid_at",end.toISOString()).eq("payment_status","paid").limit(1000)
+  db.from("orders").select("id,total_kes,rewards_points_redeemed,status,payment_status,created_at,order_items(combo_name,quantity,unit_price_kes,line_total_kes,buying_cost_kes)").gte("created_at",start.toISOString()).lt("created_at",end.toISOString()).limit(1000),
+  db.from("orders").select("id,total_kes,rewards_points_redeemed,status,payment_status,paid_at,order_items(combo_name,quantity,unit_price_kes,line_total_kes,buying_cost_kes)").gte("paid_at",start.toISOString()).lt("paid_at",end.toISOString()).eq("payment_status","paid").limit(1000)
  ]);
  if(placedResult.error||paidResult.error){
   $("performanceNote").textContent="Could not prepare performance report: "+(placedResult.error||paidResult.error).message;return;
@@ -281,7 +285,8 @@ async function loadPerformanceReport(){
  const paid=(paidResult.data||[]).filter(o=>!["rejected","cancelled"].includes(o.status));
  const unpaid=validPlaced.filter(o=>o.payment_status!=="paid");
  const sum=arr=>arr.reduce((n,o)=>n+Number(o.total_kes||0),0);
- const sales=sum(validPlaced),collected=sum(paid),outstanding=sum(unpaid);
+ const cashSum=arr=>arr.reduce((n,o)=>n+Math.max(0,Number(o.total_kes||0)-Number(o.rewards_points_redeemed||0)),0);
+ const sales=sum(validPlaced),collected=cashSum(paid),outstanding=cashSum(unpaid),rewardsUsed=paid.reduce((n,o)=>n+Number(o.rewards_points_redeemed||0),0);
  const costMap=new Map(ownerMenu.map(c=>[c.combo_name,c.buying_cost_kes]));
  let foodCost=0;const missing=new Set(),comboMap=new Map();
  for(const order of paid){
