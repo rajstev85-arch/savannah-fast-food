@@ -205,14 +205,14 @@ $("rewardsDecline").addEventListener("click",async()=>{
  if(!p)return;
  const {error}=await db.rpc("respond_savannah_rewards_invitation",{p_phone:p,p_choice:"declined"});
  $("rewardsInviteMessage").textContent=error?"We could not save that choice. Please try again.":"No problem. We will not invite this number again.";
- setTimeout(()=>$("rewardsInviteModal").style.display="none",900);
+ if(!error)setTimeout(()=>$("rewardsInviteModal").style.display="none",900);
 });
 $("rewardsMaybeLater").addEventListener("click",async()=>{
  const p=window.lastSavannahRewardsPhone;
  if(!p)return;
  const {error}=await db.rpc("respond_savannah_rewards_invitation",{p_phone:p,p_choice:"maybe_later"});
  $("rewardsInviteMessage").textContent=error?"We could not save that choice. Please try again.":"We can invite you again after 7 days when you place another order.";
- setTimeout(()=>$("rewardsInviteModal").style.display="none",1100);
+ if(!error)setTimeout(()=>$("rewardsInviteModal").style.display="none",1100);
 });
 $("saveRewardsMembership").addEventListener("click",async()=>{
  const p=window.lastSavannahRewardsPhone;
@@ -225,7 +225,8 @@ $("saveRewardsMembership").addEventListener("click",async()=>{
  const {data,error}=await db.rpc("register_savannah_rewards_member",{p_phone:p,p_customer_name:window.lastSavannahRewardsName,p_pin:pin,p_backup_question:question||null,p_backup_answer:answer||null});
  b.disabled=false;b.textContent="CREATE MY REWARDS MEMBERSHIP";
  if(error||!data?.ok){$("rewardsInviteMessage").textContent=data?.message||error?.message||"Membership could not be created.";return}
- $("rewardsInviteMessage").textContent="Welcome to Savannah Rewards. Your membership is active.";
+ const {data:linked}=await db.rpc("attach_savannah_rewards_member_to_recent_order",{p_phone:p});
+ $("rewardsInviteMessage").textContent=linked?"Welcome to Savannah Rewards. Your membership is active. Your first qualifying order can earn points after delivery and payment.":"Welcome to Savannah Rewards. Your membership is active; qualifying orders earn points after delivery and payment.";
  $("rewardsCreatePin").value="";$("rewardsConfirmPin").value="";$("rewardsCreateQuestion").value="";$("rewardsCreateAnswer").value="";
  setTimeout(()=>$("rewardsInviteModal").style.display="none",1200);
 });
