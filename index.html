@@ -186,16 +186,22 @@ async function placeOrder(){
 }
 
 async function checkSavannahRewardsBalance(){
+ const button=$("checkRewardsBalance"),message=$("rewardsBalanceMessage"),controls=$("rewardsRedeemControls");
  const p=phone($("customerPhone").value.trim());
- if(!p){$("rewardsBalanceMessage").textContent="Enter your valid Kenyan phone number first.";return}
- $("checkRewardsBalance").disabled=true;$("rewardsBalanceMessage").textContent="Checking balance…";
- const {data,error}=await db.rpc("get_savannah_rewards_balance",{p_phone:p});
- $("checkRewardsBalance").disabled=false;
- if(error){$("rewardsBalanceMessage").textContent="Could not check your balance. Please try again.";return}
- if(!data?.member){$("rewardsRedeemControls").style.display="none";$("rewardsBalanceMessage").textContent="No Savannah Rewards membership is registered for this number.";return}
- $("rewardsBalanceMessage").textContent="Your points balance: "+Number(data.points_balance||0)+" points.";
- $("rewardsRedeemControls").style.display="block";
- $("rewardsPointsToUse").max=String(Number(data.points_balance||0));
+ if(!p){message.textContent="Enter your valid Kenyan phone number first.";return}
+ button.disabled=true;message.textContent="Checking balance…";
+ try{
+  const {data,error}=await db.rpc("get_savannah_rewards_balance",{p_phone:p});
+  if(error)throw error;
+  if(!data?.member){controls.style.display="none";message.textContent="No Savannah Rewards membership is registered for this number.";return}
+  const balance=Number(data.points_balance||0);
+  message.textContent="Your points balance: "+balance+" points.";
+  controls.style.display="block";
+  $("rewardsPointsToUse").max=String(balance);
+ }catch(error){
+  console.error("Savannah Rewards balance check failed:",error);
+  message.textContent="We could not check your balance. Please check your internet connection and try again.";
+ }finally{button.disabled=false}
 }
 $("checkRewardsBalance").addEventListener("click",checkSavannahRewardsBalance);
 $("rewardsJoinNow").addEventListener("click",()=>{$("rewardsInviteChoices").style.display="none";$("rewardsRegisterForm").style.display="block";});
