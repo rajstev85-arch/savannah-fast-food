@@ -41,8 +41,52 @@
 <article class="special-card"><img src="https://tb-static.uber.com/prod/image-proc/processed_images/2e612a2adb1b60599bb4313598197d06/fb86662148be855d931b37d6c1e5fcbe.jpeg" alt="A spread of Kenyan-style meal dishes including chapati, fries and greens" loading="lazy"><div class="special-info"><span class="special-tag">SAVE KSh 30</span><h3>Savannah Full Plate</h3><p>Mukimo, chapati, chips and 300ml soda</p><div class="special-prices"><span class="special-now">KSh 450</span><span class="special-was">KSh 480</span><span class="special-save">SAVE 30</span></div><button class="special-order" data-special="Savannah Full Plate Offer">ORDER NOW</button></div></article>
 </div></div></section>\n<input class="search" id="search" placeholder="Search for a combo…" aria-label="Search combos"><div class="filters" id="filters"></div><h3 style="color:#006341">Our Combo Menu</h3><div id="menu" class="grid">Loading approved combos…</div>
 <section class="panel" id="order"><h3>Your shopping cart</h3><div id="cartItems">Your cart is empty.</div><p><b>Total: KSh <span id="total">0</span></b></p>
-<label for="customer">Your name</label><input id="customer" autocomplete="name" placeholder="Enter your name"><label for="customerPhone">Your phone number</label><input id="customerPhone" type="tel" autocomplete="tel" inputmode="tel" placeholder="e.g. 07XXXXXXXX"><label for="location">Delivery location <span aria-hidden="true">*</span></label><input id="location" required aria-required="true" minlength="3" maxlength="300" autocomplete="street-address" placeholder="Enter your area, estate, street or nearby landmark"><label for="instructions">Extra instructions (optional)</label><textarea id="instructions" placeholder="Any additional instructions"></textarea>
+<label for="customer">Your name</label><input id="customer" autocomplete="name" placeholder="Enter your name"><label for="customerPhone">Your phone number</label><input id="customerPhone" type="tel" autocomplete="tel" inputmode="tel" placeholder="e.g. 07XXXXXXXX">
+<div id="rewardsCheckout" style="margin:12px 0;padding:13px;border:1px solid #d5dfd8;border-radius:10px;background:#f5faf6">
+ <b style="color:#006341">SAVANNAH REWARDS</b>
+ <p style="font-size:12px;margin:6px 0">Members can check their points balance and use points on a future Savannah order.</p>
+ <button type="button" id="checkRewardsBalance" style="background:#006341;color:white;border:0;border-radius:8px;padding:10px;font-weight:bold;width:100%">CHECK MY POINTS BALANCE</button>
+ <p id="rewardsBalanceMessage" role="status" style="font-size:13px;margin:8px 0 0"></p>
+ <div id="rewardsRedeemControls" style="display:none;margin-top:10px">
+  <label for="rewardsPointsToUse">Points to use (1 point = KSh 1)</label>
+  <input id="rewardsPointsToUse" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter points to redeem">
+  <label for="rewardsPin">Your 4-digit Rewards PIN</label>
+  <input id="rewardsPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Enter PIN">
+  <button type="button" id="forgotRewardsPin" style="background:#eee;color:#26332a;border:0;border-radius:8px;padding:9px;font-weight:bold">FORGOT PIN?</button>
+  <div id="rewardsPinRecovery" style="display:none;margin-top:10px;padding:10px;background:#fff;border-radius:8px">
+   <p id="rewardsBackupQuestion" style="font-size:13px"></p>
+   <label for="rewardsBackupAnswer">Your backup answer</label><input id="rewardsBackupAnswer" autocomplete="off" placeholder="Enter your saved answer">
+   <label for="rewardsNewPin">New 4-digit PIN</label><input id="rewardsNewPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="New PIN">
+   <label for="rewardsNewPinConfirm">Confirm new PIN</label><input id="rewardsNewPinConfirm" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Confirm new PIN">
+   <button type="button" id="resetRewardsPin" style="background:#006341;color:white;border:0;border-radius:8px;padding:10px;font-weight:bold;width:100%">RESET PIN</button>
+  </div>
+ </div>
+</div><label for="location">Delivery location <span aria-hidden="true">*</span></label><input id="location" required aria-required="true" minlength="3" maxlength="300" autocomplete="street-address" placeholder="Enter your area, estate, street or nearby landmark"><label for="instructions">Extra instructions (optional)</label><textarea id="instructions" placeholder="Any additional instructions"></textarea>
 <div id="duplicateWarning" role="alert" aria-live="polite" style="display:none;margin:12px 0;padding:14px;border:2px solid #d18a19;border-radius:10px;background:#fff5df"><b>Possible duplicate order</b><p id="duplicateMessage" style="margin:8px 0"></p><button type="button" id="confirmSeparateOrder" style="background:#006341;color:white;border:0;border-radius:8px;padding:11px;font-weight:bold;width:100%;margin-bottom:7px">YES, PLACE A SEPARATE ORDER</button><button type="button" id="cancelDuplicateOrder" style="background:#eee;color:#26332a;border:0;border-radius:8px;padding:11px;font-weight:bold;width:100%">NO, KEEP MY PREVIOUS ORDER</button></div><button class="order" id="sendOrder">PLACE ORDER</button><p style="font-size:12px">Enter a clear estate, street and nearby landmark. Our team will contact you if clarification is needed. Payment is after delivery.</p><p id="orderStatus" role="status" aria-live="polite"></p></section></main>
+
+<div id="rewardsInviteModal" style="display:none;position:fixed;inset:0;z-index:10000;background:#0009;padding:18px;align-items:center;justify-content:center">
+ <section style="background:#fffaf0;color:#26332a;width:min(100%,440px);max-height:90vh;overflow:auto;border-radius:16px;padding:20px;box-shadow:0 12px 40px #0005">
+  <h2 style="color:#006341;margin-top:0">Join Savannah Rewards?</h2>
+  <p>Earn points on qualifying orders after delivery and payment. Every point is worth KSh 1 and can only be used on future Savannah orders. Points never expire.</p>
+  <div id="rewardsInviteChoices">
+   <button type="button" id="rewardsJoinNow" style="width:100%;padding:12px;background:#006341;color:white;border:0;border-radius:8px;font-weight:bold;margin:4px 0">YES, JOIN</button>
+   <button type="button" id="rewardsMaybeLater" style="width:100%;padding:12px;background:#eee;color:#26332a;border:0;border-radius:8px;font-weight:bold;margin:4px 0">MAYBE LATER</button>
+   <button type="button" id="rewardsDecline" style="width:100%;padding:12px;background:#fff;color:#555;border:1px solid #ccc;border-radius:8px;font-weight:bold;margin:4px 0">NO, THANKS</button>
+  </div>
+  <div id="rewardsRegisterForm" style="display:none">
+   <p style="font-size:13px">Create a 4-digit PIN. It is required only when you redeem points. Savannah does not send SMS messages or verification codes.</p>
+   <label for="rewardsCreatePin">Create 4-digit PIN</label><input id="rewardsCreatePin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="4 digits">
+   <label for="rewardsConfirmPin">Confirm PIN</label><input id="rewardsConfirmPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="Repeat PIN">
+   <hr>
+   <p style="font-size:13px"><b>Optional PIN recovery</b><br>If you choose a backup question and answer, you can use it to reset a forgotten PIN. If you leave both blank and forget your PIN, your points cannot be recovered.</p>
+   <label for="rewardsCreateQuestion">Your own backup question (optional)</label><input id="rewardsCreateQuestion" maxlength="200" placeholder="e.g. What is my favourite thing?">
+   <label for="rewardsCreateAnswer">Your backup answer (optional)</label><input id="rewardsCreateAnswer" maxlength="100" autocomplete="off" placeholder="Your private answer">
+   <button type="button" id="saveRewardsMembership" style="width:100%;padding:12px;background:#006341;color:white;border:0;border-radius:8px;font-weight:bold">CREATE MY REWARDS MEMBERSHIP</button>
+   <button type="button" id="cancelRewardsRegistration" style="width:100%;padding:10px;background:#eee;color:#26332a;border:0;border-radius:8px;margin-top:6px">BACK</button>
+  </div>
+  <p id="rewardsInviteMessage" role="status" style="font-size:13px"></p>
+ </section>
+</div>
 <div class="cartbar"><span>🛒 Cart: <b id="count">0</b> items</span><button id="viewCart">VIEW CART</button></div><footer><b>SAVANNAH FAST FOOD</b><p>Nyahururu, Laikipia County, Kenya</p><p>Orders are handled directly through Savannah. Our team will contact you when needed.</p><p>Free delivery • Pay after delivery</p><a href="./staff.html" style="color:#ffd18a">Staff sign in</a></footer>
 <script>
 window.savannahSupabaseReady=(async()=>{if(window.supabase?.createClient)return true;const urls=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","https://unpkg.com/@supabase/supabase-js@2","https://cdnjs.cloudflare.com/ajax/libs/supabase/2.49.1/supabase.min.js"];for(const url of urls){try{await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=url;s.onload=resolve;s.onerror=reject;document.head.appendChild(s)});if(window.supabase?.createClient)return true}catch(e){console.warn("Supabase SDK CDN failed:",url)}}return false})();
@@ -100,6 +144,7 @@ async function placeOrder(){
  if(placing)return;
  if(!Object.keys(cart).length){status("Please add a combo to your cart first.",true);return;}
  const name=$("customer").value.trim(),raw=$("customerPhone").value.trim(),p=phone(raw),loc=$("location").value.trim(),notes=$("instructions").value.trim();
+ window.lastSavannahRewardsPhone=p;window.lastSavannahRewardsName=name;
  if(!name||!raw){status("Please enter your name and phone number.",true);return;}
  if(!p){status("Enter a valid Kenyan phone number.",true);return;}
  if(loc.length<3){status("Please enter your delivery location, such as your area, estate, street or a nearby landmark.",true);$("location").focus();return;}
@@ -119,16 +164,87 @@ async function placeOrder(){
    }
   }
   $("sendOrder").textContent="SUBMITTING ORDER…";status("Submitting your order securely to Savannah…");
-  const {data:orderId,error}=await db.rpc("submit_savannah_order_v2",{p_customer_name:name,p_customer_phone:p,p_delivery_location:loc,p_instructions:notes,p_items:items});
-  if(error)throw error;if(!orderId)throw new Error("No order reference was returned.");
+  const pointsToUse=Number($("rewardsPointsToUse")?.value||0);
+  if(!Number.isInteger(pointsToUse)||pointsToUse<0)throw new Error("Enter a valid whole number of points.");
+  if(pointsToUse>0&&$("rewardsPin").value.trim().length!==4)throw new Error("Enter your 4-digit Rewards PIN to redeem points.");
+  const {data:rewardsResult,error}=await db.rpc("submit_savannah_order_with_rewards",{p_customer_name:name,p_customer_phone:p,p_delivery_location:loc,p_instructions:notes,p_items:items,p_reward_points:pointsToUse,p_pin:pointsToUse>0?$("rewardsPin").value.trim():null});
+  if(error)throw error;
+  if(!rewardsResult?.ok)throw new Error(rewardsResult?.message||"Rewards checkout could not be completed.");
+  const orderId=rewardsResult.order_id;
+  if(!orderId)throw new Error("No order reference was returned.");
   let trackingUrl="";const {data:trackingToken,error:trackingError}=await db.rpc("create_savannah_tracking_link",{p_order_id:orderId,p_customer_phone:p});
   if(!trackingError&&trackingToken)trackingUrl="https://rajstev85-arch.github.io/savannah-fast-food/track.html?t="+encodeURIComponent(trackingToken);
   cart={};renderCart();duplicateConfirmed=false;$("duplicateWarning").style.display="none";$("orderStatus").style.color="#006341";
   $("orderStatus").innerHTML='<strong>ORDER RECEIVED SUCCESSFULLY!</strong><br>Your order is safely recorded with Savannah.<br><strong>Order reference:</strong> '+esc(orderId)+(trackingUrl?'<br><a href="'+esc(trackingUrl)+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;padding:10px 14px;background:#006341;color:white;border-radius:8px;text-decoration:none;font-weight:bold">TRACK YOUR ORDER</a>':'<br>Please keep this reference and contact Savannah if you need an update.')+'<br><small>Our staff will review your order. Payment is after delivery.</small>';
-  $("sendOrder").textContent="ORDER RECEIVED";$("sendOrder").disabled=true;$("customer").value="";$("customerPhone").value="";$("location").value="";$("instructions").value="";
+  $("sendOrder").textContent="ORDER RECEIVED";$("sendOrder").disabled=true;
+  if(pointsToUse>0){$("rewardsBalanceMessage").textContent="Points redeemed: "+pointsToUse+". Remaining balance: "+Number(rewardsResult.points_balance||0)+" points."; $("rewardsPointsToUse").value="";$("rewardsPin").value="";}
+  const inviteCheck=await db.rpc("get_savannah_rewards_invitation",{p_phone:p,p_customer_name:name});
+  if(!inviteCheck.error&&inviteCheck.data?.eligible){$("rewardsInviteMessage").textContent="";$("rewardsInviteChoices").style.display="block";$("rewardsRegisterForm").style.display="none";$("rewardsInviteModal").style.display="flex";}
+  $("customer").value="";$("customerPhone").value="";$("location").value="";$("instructions").value="";
  }catch(e){console.error(e);status("We could not submit your order: "+(e.message||"Please try again."),true);$("sendOrder").textContent="PLACE ORDER";$("sendOrder").disabled=false;duplicateConfirmed=false;}
  finally{placing=false;}
 }
+
+async function checkSavannahRewardsBalance(){
+ const p=phone($("customerPhone").value.trim());
+ if(!p){$("rewardsBalanceMessage").textContent="Enter your valid Kenyan phone number first.";return}
+ $("checkRewardsBalance").disabled=true;$("rewardsBalanceMessage").textContent="Checking balance…";
+ const {data,error}=await db.rpc("get_savannah_rewards_balance",{p_phone:p});
+ $("checkRewardsBalance").disabled=false;
+ if(error){$("rewardsBalanceMessage").textContent="Could not check your balance. Please try again.";return}
+ if(!data?.member){$("rewardsRedeemControls").style.display="none";$("rewardsBalanceMessage").textContent="No Savannah Rewards membership is registered for this number.";return}
+ $("rewardsBalanceMessage").textContent="Your points balance: "+Number(data.points_balance||0)+" points.";
+ $("rewardsRedeemControls").style.display="block";
+ $("rewardsPointsToUse").max=String(Number(data.points_balance||0));
+}
+$("checkRewardsBalance").addEventListener("click",checkSavannahRewardsBalance);
+$("rewardsJoinNow").addEventListener("click",()=>{$("rewardsInviteChoices").style.display="none";$("rewardsRegisterForm").style.display="block";});
+$("cancelRewardsRegistration").addEventListener("click",()=>{$("rewardsRegisterForm").style.display="none";$("rewardsInviteChoices").style.display="block";});
+$("rewardsDecline").addEventListener("click",async()=>{
+ const p=phone($("customerPhone").value.trim())||window.lastSavannahRewardsPhone;
+ if(!p)return;
+ const {error}=await db.rpc("respond_savannah_rewards_invitation",{p_phone:p,p_choice:"declined"});
+ $("rewardsInviteMessage").textContent=error?"We could not save that choice. Please try again.":"No problem. We will not invite this number again.";
+ setTimeout(()=>$("rewardsInviteModal").style.display="none",900);
+});
+$("rewardsMaybeLater").addEventListener("click",async()=>{
+ const p=window.lastSavannahRewardsPhone;
+ if(!p)return;
+ const {error}=await db.rpc("respond_savannah_rewards_invitation",{p_phone:p,p_choice:"maybe_later"});
+ $("rewardsInviteMessage").textContent=error?"We could not save that choice. Please try again.":"We can invite you again after 7 days when you place another order.";
+ setTimeout(()=>$("rewardsInviteModal").style.display="none",1100);
+});
+$("saveRewardsMembership").addEventListener("click",async()=>{
+ const p=window.lastSavannahRewardsPhone;
+ const pin=$("rewardsCreatePin").value,confirmPin=$("rewardsConfirmPin").value;
+ const question=$("rewardsCreateQuestion").value.trim(),answer=$("rewardsCreateAnswer").value.trim();
+ if(!/^\d{4}$/.test(pin)){ $("rewardsInviteMessage").textContent="Your PIN must be exactly four digits.";return}
+ if(pin!==confirmPin){$("rewardsInviteMessage").textContent="The PINs do not match.";return}
+ if(Boolean(question)!==Boolean(answer)){$("rewardsInviteMessage").textContent="Enter both backup question and answer, or leave both blank.";return}
+ const b=$("saveRewardsMembership");b.disabled=true;b.textContent="CREATING…";
+ const {data,error}=await db.rpc("register_savannah_rewards_member",{p_phone:p,p_customer_name:window.lastSavannahRewardsName,p_pin:pin,p_backup_question:question||null,p_backup_answer:answer||null});
+ b.disabled=false;b.textContent="CREATE MY REWARDS MEMBERSHIP";
+ if(error||!data?.ok){$("rewardsInviteMessage").textContent=data?.message||error?.message||"Membership could not be created.";return}
+ $("rewardsInviteMessage").textContent="Welcome to Savannah Rewards. Your membership is active.";
+ $("rewardsCreatePin").value="";$("rewardsConfirmPin").value="";$("rewardsCreateQuestion").value="";$("rewardsCreateAnswer").value="";
+ setTimeout(()=>$("rewardsInviteModal").style.display="none",1200);
+});
+$("forgotRewardsPin").addEventListener("click",async()=>{
+ const p=phone($("customerPhone").value.trim());
+ if(!p){$("rewardsBalanceMessage").textContent="Enter the phone number linked to your membership first.";return}
+ const {data,error}=await db.rpc("get_savannah_rewards_backup_question",{p_phone:p});
+ $("rewardsPinRecovery").style.display="block";
+ if(error||!data?.has_backup){$("rewardsBackupQuestion").textContent="No backup question was saved for this number. If you have forgotten the PIN, the points cannot be recovered.";return}
+ $("rewardsBackupQuestion").textContent=data.question;
+});
+$("resetRewardsPin").addEventListener("click",async()=>{
+ const p=phone($("customerPhone").value.trim()),answer=$("rewardsBackupAnswer").value.trim(),pin=$("rewardsNewPin").value,confirmPin=$("rewardsNewPinConfirm").value;
+ if(!p||!answer||!/^\d{4}$/.test(pin)||pin!==confirmPin){$("rewardsBackupQuestion").textContent="Enter your backup answer and matching new 4-digit PINs.";return}
+ const {data,error}=await db.rpc("reset_savannah_rewards_pin",{p_phone:p,p_backup_answer:answer,p_new_pin:pin});
+ if(error||!data?.ok){$("rewardsBackupQuestion").textContent=data?.message||"PIN reset failed. Check your answer or try again later.";return}
+ $("rewardsBackupQuestion").textContent="PIN reset successfully. You can now use your new PIN.";
+ $("rewardsPinRecovery").style.display="none";$("rewardsNewPin").value="";$("rewardsNewPinConfirm").value="";$("rewardsBackupAnswer").value="";
+});
 $("confirmSeparateOrder").addEventListener("click",()=>{if(placing)return;duplicateConfirmed=true;$("duplicateWarning").style.display="none";placeOrder();});
 $("cancelDuplicateOrder").addEventListener("click",()=>{duplicateConfirmed=false;$("duplicateWarning").style.display="none";status("No new order was placed. Your previous order remains unchanged.");});
 $("search").addEventListener("input",renderMenu);$("filters").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(b){category=b.dataset.cat;renderFilters();renderMenu()}});$("menu").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(b)add(b.dataset.add,1)});$("cartItems").addEventListener("click",e=>{const b=e.target.closest("[data-minus],[data-plus]");if(b)add(b.dataset.minus||b.dataset.plus,b.dataset.minus?-1:1)});$("sendOrder").onclick=placeOrder;$("viewCart").onclick=()=>$("order").scrollIntoView({behavior:"smooth"});
