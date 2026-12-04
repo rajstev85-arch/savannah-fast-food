@@ -169,13 +169,13 @@ async function placeOrder(){
   if(pointsToUse>0&&$("rewardsPin").value.trim().length!==4)throw new Error("Enter your 4-digit Rewards PIN to redeem points.");
   const {data:rewardsResult,error}=await db.rpc("submit_savannah_order_with_rewards",{p_customer_name:name,p_customer_phone:p,p_delivery_location:loc,p_instructions:notes,p_items:items,p_reward_points:pointsToUse,p_pin:pointsToUse>0?$("rewardsPin").value.trim():null});
   if(error)throw error;
-  if(!rewardsResult?.ok)throw new Error(rewardsResult?.message||"Rewards checkout could not be completed.");
+  if(!rewardsResult?.ok){const attempts=rewardsResult?.code==="wrong_pin"?" Attempts remaining: "+rewardsResult.attempts_remaining+".":"";throw new Error((rewardsResult?.message||"Rewards checkout could not be completed.")+attempts)}
   const orderId=rewardsResult.order_id;
   if(!orderId)throw new Error("No order reference was returned.");
   let trackingUrl="";const {data:trackingToken,error:trackingError}=await db.rpc("create_savannah_tracking_link",{p_order_id:orderId,p_customer_phone:p});
   if(!trackingError&&trackingToken)trackingUrl="https://rajstev85-arch.github.io/savannah-fast-food/track.html?t="+encodeURIComponent(trackingToken);
   cart={};renderCart();duplicateConfirmed=false;$("duplicateWarning").style.display="none";$("orderStatus").style.color="#006341";
-  $("orderStatus").innerHTML='<strong>ORDER RECEIVED SUCCESSFULLY!</strong><br>Your order is safely recorded with Savannah.<br><strong>Order reference:</strong> '+esc(orderId)+(trackingUrl?'<br><a href="'+esc(trackingUrl)+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;padding:10px 14px;background:#006341;color:white;border-radius:8px;text-decoration:none;font-weight:bold">TRACK YOUR ORDER</a>':'<br>Please keep this reference and contact Savannah if you need an update.')+'<br><small>Our staff will review your order. Payment is after delivery.</small>';
+  $("orderStatus").innerHTML='<strong>ORDER RECEIVED SUCCESSFULLY!</strong><br>Your order is safely recorded with Savannah.<br><strong>Order reference:</strong> '+esc(orderId)+(trackingUrl?'<br><a href="'+esc(trackingUrl)+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;padding:10px 14px;background:#006341;color:white;border-radius:8px;text-decoration:none;font-weight:bold">TRACK YOUR ORDER</a>':'<br>Please keep this reference and contact Savannah if you need an update.')+(pointsToUse>0?'<br><small>Rewards redeemed: '+pointsToUse+' points. Cash due after delivery: KSh '+Number(rewardsResult.cash_due_kes||0).toLocaleString("en-KE")+'</small>':'<br><small>Our staff will review your order. Payment is after delivery.</small>');
   $("sendOrder").textContent="ORDER RECEIVED";$("sendOrder").disabled=true;
   if(pointsToUse>0){$("rewardsBalanceMessage").textContent="Points redeemed: "+pointsToUse+". Remaining balance: "+Number(rewardsResult.points_balance||0)+" points."; $("rewardsPointsToUse").value="";$("rewardsPin").value="";}
   const inviteCheck=await db.rpc("get_savannah_rewards_invitation",{p_phone:p,p_customer_name:name});
