@@ -121,6 +121,7 @@ async function loadOrdersNow(){
   const rawPhone=String(o.customer_phone||"").replace(/\D/g,"");
   const contactPhone=rawPhone.startsWith("0")?"254"+rawPhone.slice(1):rawPhone.startsWith("254")?rawPhone:"254"+rawPhone;
   const canContact=profile?.staff_role==="owner"||isMine;
+  const canReject=(isMine||canReassign)&&!["delivered","rejected","cancelled"].includes(o.status);
   const contactActions=canContact&&/^254[17]\d{8}$/.test(contactPhone)
    ?'<div class="row" style="margin:10px 0"><button class="secondary" onclick="contactCustomer(&quot;'+o.id+'&quot;,&quot;call&quot;)">CALL CUSTOMER</button><button onclick="contactCustomer(&quot;'+o.id+'&quot;,&quot;whatsapp&quot;)">WHATSAPP CUSTOMER</button></div>'
    :canContact?'<p class="muted">Customer phone number is not in a valid Kenyan format.</p>':!h?.handled_by?'<p class="muted">Claim this order to contact the customer.</p>':'';
@@ -128,7 +129,7 @@ async function loadOrdersNow(){
   const contactHistory=contactLogError?'<p class="muted">Communication history could not be loaded.</p>':logs.length?'<details class="muted" style="margin:8px 0"><summary>Communication history ('+logs.length+')</summary>'+logs.map(log=>'<p>'+esc(log.channel.toUpperCase())+' · '+esc(log.contacted_by_name)+' · '+new Date(log.created_at).toLocaleString()+'</p>').join('')+'</details>':'<p class="muted" style="margin:8px 0">No customer contact attempts logged yet.</p>';
 
   const rewardsUsed=Number(o.rewards_points_redeemed||0),cashDue=Math.max(0,Number(o.total_kes||0)-rewardsUsed);
-  return '<div class="order"><b>Order '+o.id+'</b> <span class="pill">'+(o.status==="delivered"&&o.payment_status!=="paid"?"AWAITING PAYMENT":o.status==="delivered"?"DELIVERED & PAID":String(o.status||"received").toUpperCase())+'</span><p>'+esc(o.customer_name)+' · '+esc(o.customer_phone)+'<br>'+esc(o.delivery_location||"")+'</p><p>'+items+'</p><b>KSh '+Number(o.total_kes||0).toLocaleString("en-KE")+'</b>'+(rewardsUsed>0?'<p class="muted"><b>Rewards used:</b> '+rewardsUsed+' points · <b>Cash to collect:</b> KSh '+cashDue.toLocaleString("en-KE")+(cashDue===0?' · No cash due; points cover the full order.':'')+'</p>':'')+'<p class="muted">Payment: '+(o.payment_status==="paid"?"PAID":cashDue===0?"NO CASH DUE — REWARDS COVERED":"AWAITING PAYMENT")+' · '+new Date(o.created_at).toLocaleString()+'</p><p class="muted"><b>Handled by:</b> '+esc(claimedBy)+esc(claimedAt)+'</p>'+contactActions+contactHistory+actionButton+'<button class="secondary" '+(claimDisabled||isMine?"disabled":"")+' onclick="claim(&quot;'+o.id+'&quot;)">'+claimLabel+'</button>'+(o.status==="delivered"&&o.payment_status!=="paid"?'<button onclick="markPaid(&quot;'+o.id+'&quot;)">'+(cashDue===0?"CONFIRM REWARDS-PAID ORDER":"RECEIVED & PAID")+'</button>':'')+'</div>'
+  return '<div class="order"><b>Order '+o.id+'</b> <span class="pill">'+(o.status==="delivered"&&o.payment_status!=="paid"?"AWAITING PAYMENT":o.status==="delivered"?"DELIVERED & PAID":String(o.status||"received").toUpperCase())+'</span><p>'+esc(o.customer_name)+' · '+esc(o.customer_phone)+'<br>'+esc(o.delivery_location||"")+'</p><p>'+items+'</p><b>KSh '+Number(o.total_kes||0).toLocaleString("en-KE")+'</b>'+(rewardsUsed>0?'<p class="muted"><b>Rewards used:</b> '+rewardsUsed+' points · <b>Cash to collect:</b> KSh '+cashDue.toLocaleString("en-KE")+(cashDue===0?' · No cash due; points cover the full order.':'')+'</p>':'')+'<p class="muted">Payment: '+(o.payment_status==="paid"?"PAID":cashDue===0?"NO CASH DUE — REWARDS COVERED":"AWAITING PAYMENT")+' · '+new Date(o.created_at).toLocaleString()+'</p><p class="muted"><b>Handled by:</b> '+esc(claimedBy)+esc(claimedAt)+'</p>'+contactActions+contactHistory+actionButton+'<button class="secondary" '+(claimDisabled||isMine?"disabled":"")+' onclick="claim(&quot;'+o.id+'&quot;)">'+claimLabel+'</button>'+(o.status==="delivered"&&o.payment_status!=="paid"?'<button onclick="markPaid(&quot;'+o.id+'&quot;)">'+(cashDue===0?"CONFIRM REWARDS-PAID ORDER":"RECEIVED & PAID")+'</button>':'')+(canReject?'<button class="warn" onclick="rejectOrder(&quot;'+o.id+'&quot;)">REJECT ORDER</button>':'')+'</div>'
  }).join("");
 }
 function updateOrderStats(rows){const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Nairobi",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());const n=s=>rows.filter(o=>o.status===s).length;$("statNew").textContent=rows.filter(o=>["received","confirmed"].includes(o.status)&&!o.archived_at).length;$("statPreparing").textContent=n("preparing")+n("ready");$("statDelivery").textContent=n("out_for_delivery");$("statDelivered").textContent=rows.filter(o=>o.status==="delivered"&&o.payment_status==="paid"&&new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Nairobi",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(o.updated_at||o.created_at))===today).length;}
@@ -155,6 +156,20 @@ window.contactCustomer=async(id,channel)=>{
  }
 };
 window.claim=async id=>{const {data,error}=await db.rpc("claim_savannah_order",{p_order_id:id});say(error?error.message:(data?"Order assigned to you.":"Another staff member has already claimed this order."));if(!error)loadOrders()};
+window.rejectOrder=async id=>{
+ const key=id+":reject";if(orderActionsInFlight.has(key))return;
+ const reason=prompt("Why can Savannah not fulfil this order? Enter a short reason.");
+ if(reason===null)return;
+ if(reason.trim().length<3)return say("Please enter a rejection reason of at least 3 characters.");
+ if(!confirm("Reject this order? Any Rewards points reserved for it will be returned to the customer."))return;
+ orderActionsInFlight.add(key);say("Rejecting order and returning any reserved Rewards points…");
+ try{
+  const {error}=await db.rpc("reject_savannah_order",{p_order_id:id,p_reason:reason.trim()});
+  if(error)say("Could not reject order: "+error.message);
+  else{say("Order rejected. Any reserved Rewards points have been returned.");await loadOrders()}
+ }catch(e){say("Could not reject order: "+(e.message||"Please try again."))}
+ finally{orderActionsInFlight.delete(key)}
+};
 window.markPaid=async id=>{const key=id+":paid";if(orderActionsInFlight.has(key))return;orderActionsInFlight.add(key);say("Recording received payment…");try{const {error}=await db.rpc("mark_savannah_order_paid",{p_order_id:id});if(error)say("Could not record payment: "+error.message);else{say("Payment marked as received. Order completed.");await loadOrders()}}catch(e){say("Could not record payment: "+(e.message||"Please try again."))}finally{orderActionsInFlight.delete(key)}};
 db.auth.getSession().then(({data})=>{if(data.session){if(isStaffInvite)showStaffInvitePasswordSetup();else boot()}});
 </script></body></html>
