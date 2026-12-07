@@ -101,7 +101,14 @@ textarea{min-height:85px;resize:vertical}button{background:var(--g);color:white;
 <div class="stat"><span>Delivered & paid</span><strong id="closeCompleted">—</strong></div>
 <div class="stat"><span>Cancelled / rejected</span><strong id="closeCancelled">—</strong></div>
 <div class="stat"><span>Still in progress / unpaid</span><strong id="closePending">—</strong></div>
-<div class="stat"><span>Money collected today</span><strong id="closeCollected">—</strong></div><div class="stat"><span>Rewards points redeemed</span><strong id="closeRewardsUsed">—</strong></div>
+<div class="stat"><span>Money collected today</span><strong id="closeCollected">—</strong></div>
+<div class="stat"><span>M-PESA Till declared</span><strong id="closeMpesa">—</strong></div>
+<div class="stat"><span>Cash declared</span><strong id="closeCash">—</strong></div>
+<div class="stat"><span>M-PESA-only orders</span><strong id="closeMpesaOrders">—</strong></div>
+<div class="stat"><span>Cash-only orders</span><strong id="closeCashOrders">—</strong></div>
+<div class="stat"><span>Split-payment orders</span><strong id="closeSplitOrders">—</strong></div>
+<div class="stat"><span>Old unclassified payments</span><strong id="closeUnclassified">—</strong></div>
+<div class="stat"><span>Rewards points redeemed</span><strong id="closeRewardsUsed">—</strong></div>
 <div class="stat"><span>Outstanding from today's orders</span><strong id="closeOutstanding">—</strong></div>
 <div class="stat"><span>Supplier food costs</span><strong id="closeFoodCost">—</strong></div>
 <div class="stat"><span>Delivery allowance</span><strong id="closeDelivery">—</strong></div>
@@ -110,7 +117,9 @@ textarea{min-height:85px;resize:vertical}button{background:var(--g);color:white;
 <div class="stat"><span>Closing profit after expenses</span><strong id="closeNet">—</strong></div>
 </div>
 <p id="closingNote" class="muted" role="status">Choose a report date above to prepare the closing report.</p>
-<p class="small">Payment method totals (Cash / M-Pesa) are not shown because Savannah's order records currently store paid status and payment time, but do not store the payment method. This report will not guess those figures.</p>
+<p class="small">M-PESA and cash figures come from staff payment declarations recorded against each order. Compare the M-PESA total and sender names with the official Till statement, and compare cash with the physical handover. Older payments made before this ledger was introduced remain unclassified rather than being guessed.</p>
+<h3>Payment-by-order reconciliation</h3>
+<div id="closePaymentDetails"><p class="muted">Payment details will appear here after the report loads.</p></div>
 </div>
 <div class="card">
 <h2>Business records</h2><p class="muted">Keep money movements, staff and customer details, supplier information, assets, documents, decisions and company history here.</p>
@@ -185,11 +194,13 @@ function todayKenya(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/N
 async function loadDailyClosingReport(){
  const date=$("reportDate").value||todayKenya(),start=new Date(date+"T00:00:00+03:00"),end=new Date(start.getTime()+86400000);
  $("closingNote").textContent="Preparing closing figures…";
- const [ordersResult,paidResult]=await Promise.all([
+ const [ordersResult,paidResult,paymentResult]=await Promise.all([
   db.from("orders").select("id,total_kes,rewards_points_redeemed,status,payment_status,created_at,paid_at,order_items(combo_name,quantity,buying_cost_kes)").gte("created_at",start.toISOString()).lt("created_at",end.toISOString()).limit(1000),
-  db.from("orders").select("id,total_kes,rewards_points_redeemed,status,payment_status,paid_at,order_items(combo_name,quantity,buying_cost_kes)").gte("paid_at",start.toISOString()).lt("paid_at",end.toISOString()).eq("payment_status","paid").limit(1000)
+  db.from("orders").select("id,total_kes,rewards_points_redeemed,status,payment_status,paid_at,order_items(combo_name,quantity,buying_cost_kes)").gte("paid_at",start.toISOString()).lt("paid_at",end.toISOString()).eq("payment_status","paid").limit(1000),
+  db.rpc("get_savannah_daily_payment_summary",{p_date:date})
  ]);
- if(ordersResult.error||paidResult.error){$("closingNote").textContent="Could not prepare closing report: "+(ordersResult.error||paidResult.error).message;return}
+ if(ordersResult.error||paidResult.error||paymentResult.error){$("closingNote").textContent="Could not prepare closing report: "+(ordersResult.error||paidResult.error||paymentResult.error).message;return}
+ const paymentSummary=paymentResult.data||{};
  const all=ordersResult.data||[],valid=all.filter(o=>!["rejected","cancelled"].includes(o.status));
  const cancelled=all.filter(o=>["rejected","cancelled"].includes(o.status));
  const completed=valid.filter(o=>o.status==="delivered"&&o.payment_status==="paid");
@@ -211,6 +222,14 @@ async function loadDailyClosingReport(){
  $("closeCancelled").textContent=cancelled.length.toLocaleString("en-KE");
  $("closePending").textContent=pending.length.toLocaleString("en-KE");
  $("closeCollected").textContent=money(received);
+ $("closeMpesa").textContent=money(paymentSummary.mpesa_total_kes||0);
+ $("closeCash").textContent=money(paymentSummary.cash_total_kes||0);
+ $("closeMpesaOrders").textContent=Number(paymentSummary.mpesa_only_orders||0).toLocaleString("en-KE");
+ $("closeCashOrders").textContent=Number(paymentSummary.cash_only_orders||0).toLocaleString("en-KE");
+ $("closeSplitOrders").textContent=Number(paymentSummary.split_orders||0).toLocaleString("en-KE");
+ $("closeUnclassified").textContent=Number(paymentSummary.unclassified_legacy_orders||0)+" · "+money(paymentSummary.unclassified_legacy_amount_kes||0);
+ const paymentRows=Array.isArray(paymentSummary.payments)?paymentSummary.payments:[];
+ $("closePaymentDetails").innerHTML=paymentRows.length?paymentRows.map(p=>'<div class="record"><strong>Order '+esc(p.order_id)+'</strong> · '+esc(p.staff_name||"Unknown staff")+'<p class="small">M-PESA: '+money(p.mpesa_amount_kes)+' · Cash: '+money(p.cash_amount_kes)+'</p><p class="small">Sender: '+esc(p.sender_name||"—")+'</p><p class="small">Claimed: '+(p.claimed_at?esc(new Date(p.claimed_at).toLocaleString()):"Not recorded")+' · Marked paid: '+(p.paid_at?esc(new Date(p.paid_at).toLocaleString()):"—")+' · Time from claim: '+(p.elapsed_minutes===null||p.elapsed_minutes===undefined?"—":Number(p.elapsed_minutes)+" min")+'</p></div>').join(""):'<p class="muted">No categorized payments recorded for this date.</p>';
  $("closeRewardsUsed").textContent=money(rewardsUsed);
  $("closeOutstanding").textContent=money(cashSum(outstanding));
  $("closeFoodCost").textContent=missing.size?"Incomplete":money(foodCost);
