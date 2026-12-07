@@ -113,7 +113,11 @@ const photoKey=c=>/white coffee/i.test(c.combo_name)?"whiteCoffee":/chicken|kien
 let meals=[],cart={},category="All",closed=true,placing=false,duplicateConfirmed=false,deferredPrompt=null;
 const $=id=>document.getElementById(id),money=n=>Number(n).toLocaleString("en-KE");
 function kenyaMinutes(){const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Nairobi",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());return Number(p.find(x=>x.type==="hour").value)*60+Number(p.find(x=>x.type==="minute").value)}
-function hoursCheck(){const n=kenyaMinutes(),op=510,cl=1080;closed=n<op||n>=cl;const wait=n<op?op-n:1440-n+op;$("hours").textContent=closed?"Ordering is closed. Opens in "+Math.floor(wait/60)+"h "+wait%60+"m. You can still browse.":"We are OPEN! Closing in "+Math.floor((cl-n)/60)+"h "+(cl-n)%60+"m.";$("sendOrder").disabled=closed||placing;renderMenu();renderCart()}
+let storeHours={opening_time:"08:30:00",closing_time:"18:00:00",override_until:null,override_mode:null,is_open:false};
+function minutesOf(t){const a=String(t||"").slice(0,5).split(":").map(Number);return a[0]*60+a[1]}
+function hoursCheck(){const n=kenyaMinutes(),op=minutesOf(storeHours.opening_time),cl=minutesOf(storeHours.closing_time);let open;if(storeHours.override_until&&new Date(storeHours.override_until)>new Date())open=storeHours.override_mode==="open";else open=op<cl?(n>=op&&n<cl):(n>=op||n<cl);closed=!open;const remain=cl-n<0?cl-n+1440:cl-n;const fmt=m=>Math.floor(m/60)+"h "+(m%60)+"m";$("hours").textContent=closed?"Ordering is closed. "+(storeHours.override_mode==="closed"?"A temporary owner closure is active. ":"Opens at "+String(storeHours.opening_time).slice(0,5)+" Kenya time. ")+"You can still browse.":"We are OPEN! "+(storeHours.override_mode==="open"?"Temporary owner opening is active. ":"")+"Closing in "+fmt(remain)+".";
+$("sendOrder").disabled=closed||placing;renderMenu();renderCart()}
+async function refreshStoreHours(){const {data,error}=await db.rpc("get_savannah_customer_hours");if(error){console.error("Could not check Savannah opening hours:",error);closed=true;$("hours").textContent="We cannot confirm ordering availability right now. Please try again shortly.";$("sendOrder").disabled=true;renderMenu();renderCart();return}const x=data?.[0];if(!x){closed=true;$("sendOrder").disabled=true;return}storeHours={opening_time:x.opening_time,closing_time:x.closing_time,override_until:x.override_until,override_mode:x.override_mode,is_open:x.is_open};hoursCheck()}
 async function loadMenu(){const {data,error}=await db.rpc("get_savannah_menu");if(error){$("menu").textContent="We cannot load the menu right now. Please try again later.";console.error(error);return}const photoCounts={};meals=(data||[]).map(c=>{const key=photoKey(c),set=photos[key]||photos.family,index=photoCounts[key]||0;photoCounts[key]=index+1;return {...c,id:c.combo_id,name:c.combo_name,price:Number(c.price_kes),photo:set[index%set.length]}}).sort((a,b)=>a.price-b.price);renderFilters();renderMenu();renderSpecialOffers()}
 
 // Featured offers use the same verified menu records and normal cart/order flow.
@@ -288,6 +292,6 @@ window.addEventListener("load",async()=>{
  }catch(error){console.error("Savannah app update check failed:",error)}
 });
 }
-loadMenu();hoursCheck();setInterval(hoursCheck,30000);
+loadMenu();refreshStoreHours();setInterval(refreshStoreHours,30000);setInterval(hoursCheck,30000);
 });
 </script></body></html>
