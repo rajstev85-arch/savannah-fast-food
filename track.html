@@ -29,6 +29,12 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:24px}
 <main><section class="card">
 <h1>Your order progress</h1><p class="muted">This private link shows the latest progress of your Savannah order.</p>
 <div id="orderRef">Checking your tracking link…</div>
+<div id="trackingCancelBox" style="display:none;margin:12px 0;padding:13px;border:2px solid #d18a19;border-radius:10px;background:#fff5df">
+ <b>Made a mistake? You can cancel within 3 minutes.</b>
+ <p style="margin:7px 0">Time remaining: <strong id="trackingCancelCountdown">03:00</strong></p>
+ <button id="trackingCancelButton" type="button" style="margin-top:0;background:#a12620">CANCEL THIS ORDER</button>
+ <p id="trackingCancelMessage" class="muted" role="status">Cancellation closes automatically when time expires or staff claims the order.</p>
+</div>
 <div id="currentStatus" role="status" aria-live="polite">Loading order status…</div>
 <ol class="steps" id="steps">
 <li class="step"><span class="dot">1</span><div><b>Order received</b><p>Savannah has received your order</p></div></li>
@@ -47,10 +53,21 @@ const db=window.supabase.createClient("https://qgdlmpzgkcsldjufprhb.supabase.co"
 const token=new URLSearchParams(location.search).get("t");
 const labels=["Order received","Meals being prepared","Out for delivery","Delivered"];
 const descriptions=["Savannah has received your order","We are arranging your meal with our food suppliers","Your delivery is on its way","Your order has been delivered"];
+let trackingCancelExpiry=0,trackingCancelTimer=null;
 function stage(data){const status=data.status;if(status==="delivered")return data.payment_status==="paid"?3:2;if(status==="received")return 0;if(["confirmed","preparing","ready"].includes(status))return 1;if(status==="out_for_delivery")return 2;return -1}
 function render(data){
  const n=stage(data),items=[...document.querySelectorAll(".step")],awaitingPayment=data.status==="delivered"&&data.payment_status!=="paid";
  document.getElementById("orderRef").textContent="Order reference: "+data.order_ref;
+ const cancelBox=document.getElementById("trackingCancelBox");
+ if(data.can_cancel){
+  cancelBox.style.display="block";trackingCancelExpiry=Date.parse(data.created_at)+180000;
+  const tick=()=>{
+   const left=Math.max(0,trackingCancelExpiry-Date.now());
+   document.getElementById("trackingCancelCountdown").textContent=String(Math.floor(left/60000)).padStart(2,"0")+":"+String(Math.floor((left%60000)/1000)).padStart(2,"0");
+   if(left<=0){cancelBox.style.display="none";if(trackingCancelTimer)clearInterval(trackingCancelTimer);trackingCancelTimer=null;}
+  };
+  tick();if(!trackingCancelTimer)trackingCancelTimer=setInterval(tick,1000);
+ }else{cancelBox.style.display="none";if(trackingCancelTimer)clearInterval(trackingCancelTimer);trackingCancelTimer=null;}
  if(n<0){document.getElementById("currentStatus").textContent=data.status==="cancelled"?"This order was cancelled. Please contact Savannah if you need help.":"This order is no longer progressing.";items.forEach(x=>x.classList.remove("done","current"));return}
  document.getElementById("currentStatus").textContent=awaitingPayment?"Final confirmation pending: Savannah is waiting for payment to be recorded.":n===3?"Order delivered and payment received. Thank you!":"Current status: "+labels[n];
  const thirdTitle=items[2].querySelector("b"),thirdText=items[2].querySelector("p");
@@ -66,5 +83,13 @@ async function load(){
  render(data);
 }
 document.getElementById("refresh").addEventListener("click",load);
+document.getElementById("trackingCancelButton").addEventListener("click",async()=>{
+ const button=document.getElementById("trackingCancelButton"),message=document.getElementById("trackingCancelMessage");
+ if(button.disabled)return;
+ button.disabled=true;button.textContent="CANCELLING…";message.textContent="Checking the cancellation window securely…";
+ const {data,error}=await db.rpc("cancel_savannah_customer_order",{p_token:token});
+ if(error||data!==true){message.textContent=error?.message||"This order can no longer be cancelled.";button.textContent="CANCELLATION UNAVAILABLE";if(trackingCancelTimer)clearInterval(trackingCancelTimer);trackingCancelTimer=null;}
+ else{message.textContent="Your order is cancelled. Staff cannot access or process it. Any reserved Rewards points have been returned.";button.remove();if(trackingCancelTimer)clearInterval(trackingCancelTimer);trackingCancelTimer=null;await load();}
+});
 load();setInterval(load,15000);
 </script></body></html>
