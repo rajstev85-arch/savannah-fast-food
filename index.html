@@ -243,14 +243,13 @@ async function placeOrder(){
   if(!rewardsResult?.ok){const attempts=rewardsResult?.code==="wrong_pin"?" Attempts remaining: "+rewardsResult.attempts_remaining+".":"";throw new Error((rewardsResult?.message||"Rewards checkout could not be completed.")+attempts)}
   const orderId=rewardsResult.order_id;
   if(!orderId)throw new Error("No order reference was returned.");
-  let trackingUrl="",trackingToken=null,trackingInfo=null;
-  const {data:createdTrackingToken,error:trackingError}=await db.rpc("create_savannah_tracking_link",{p_order_id:orderId,p_customer_phone:p});
-  if(!trackingError&&createdTrackingToken){
-   trackingToken=createdTrackingToken;
-   trackingUrl="https://rajstev85-arch.github.io/savannah-fast-food/track.html?t="+encodeURIComponent(trackingToken);
-   const {data:trackingData}=await db.rpc("get_savannah_public_tracking",{p_token:trackingToken});
-   trackingInfo=trackingData;
-  }
+  const trackingToken=rewardsResult.tracking_token||null;
+  const trackingInfo=trackingToken?{
+   can_cancel:rewardsResult.can_cancel===true,
+   created_at:rewardsResult.created_at,
+   cancellation_seconds_remaining:Number(rewardsResult.cancellation_seconds_remaining||0)
+  }:null;
+  const trackingUrl=trackingToken?"https://rajstev85-arch.github.io/savannah-fast-food/track.html?t="+encodeURIComponent(trackingToken):"";
   cart={};renderCart();duplicateConfirmed=false;$("duplicateWarning").style.display="none";$("orderStatus").style.color="#006341";
   let cancellationHtml="";
   if(trackingToken&&trackingInfo?.can_cancel){
