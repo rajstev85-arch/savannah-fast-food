@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#006341"><meta name="description" content="Savannah Fast Food, Nyahururu. Combo meals, free delivery, pay after delivery."><title>Savannah Fast Food | Nyahururu</title><link rel="manifest" href="./manifest.json">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#006341"><meta name="description" content="Savannah Fast Food, Nyahururu. Combo meals, free delivery, pay after delivery."><title>Savannah Fast Food | Nyahururu</title><link rel="manifest" href="./manifest.json"><link rel="apple-touch-icon" href="./icons/icons/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Savannah">
 <style>
 :root{--g:#006341;--d:#004D32;--o:#f39a24;--c:#fff8eb}*{box-sizing:border-box}body{margin:0;background:var(--c);color:#26332a;font:15px Arial,sans-serif}header{background:var(--g);color:white;text-align:center;padding:22px 12px}.logo{font-size:27px;font-weight:900;color:var(--o)}.notice{background:var(--o);text-align:center;padding:11px;font-weight:bold;font-size:13px}.actions{display:flex;gap:8px;padding:12px;max-width:850px;margin:auto}.actions a,.actions button{flex:1;text-align:center;padding:13px 4px;color:white;text-decoration:none;border:0;border-radius:9px;font-weight:bold;font-size:13px}.share{background:#006341}.install{background:#a45b00}main{max-width:1000px;margin:auto;padding:14px}.welcome{text-align:center;padding:12px 0}.welcome h2{color:var(--g)}#hours{font-weight:bold;color:var(--g)}.search{width:100%;padding:14px;border:1px solid #ccc;border-radius:10px;font-size:16px}.filters{display:flex;gap:8px;overflow:auto;padding:12px 0}.filters button{white-space:nowrap;border:1px solid var(--g);border-radius:20px;background:white;color:var(--g);padding:9px 13px}.filters .active{background:var(--g);color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px}.item{background:white;border-radius:13px;overflow:hidden;box-shadow:0 2px 8px #0001}.item img{width:100%;height:165px;object-fit:cover;background:#eee}.details{padding:12px}.item h3{margin:0 0 7px;color:var(--g);font-size:17px}.item p{font-size:13px;color:#667067;min-height:32px}.price{font-size:19px;font-weight:bold;color:#a45b00}.add,.order{width:100%;padding:12px;margin-top:9px;background:var(--g);color:white;border:0;border-radius:8px;font-weight:bold}.panel{background:white;padding:15px;border-radius:12px;margin:18px 0}.panel h3{color:var(--g)}input,textarea{width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;margin:6px 0 12px;font-size:15px}textarea{min-height:70px}.order{background:#006341;font-size:16px}.cartbar{position:sticky;bottom:0;background:var(--d);color:white;padding:12px;display:flex;justify-content:space-between;align-items:center;z-index:5}.cartbar button{background:var(--o);border:0;border-radius:8px;padding:10px;font-weight:bold}footer{background:var(--g);color:white;text-align:center;padding:20px;font-size:13px}.install-banner{display:none;background:#fff1d8;border:1px solid #e4b86e;border-radius:12px;padding:14px;margin:12px auto;max-width:800px;text-align:center}.install-banner button{padding:10px 18px;border:0;border-radius:8px;margin:4px;font-weight:bold}.install-banner .yes{background:var(--g);color:white}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.item img{height:125px}.details{padding:9px}.item h3{font-size:14px}.item p{font-size:12px}.price{font-size:16px}.actions{gap:5px}.actions a,.actions button{font-size:11px}}
 
@@ -91,6 +91,74 @@
 <script>
 window.savannahSupabaseReady=(async()=>{if(window.supabase?.createClient)return true;const urls=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","https://unpkg.com/@supabase/supabase-js@2","https://cdnjs.cloudflare.com/ajax/libs/supabase/2.49.1/supabase.min.js"];for(const url of urls){try{await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=url;s.onload=resolve;s.onerror=reject;document.head.appendChild(s)});if(window.supabase?.createClient)return true}catch(e){console.warn("Supabase SDK CDN failed:",url)}}return false})();
 </script><script>
+/* Keep PWA installation independent from Supabase and ordering startup. */
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+let installPrompt=null;
+const isStandalone=()=>window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+function updateInstallUI(){
+ const show=$("showInstall"),now=$("installNow"),banner=$("installBanner");
+ if(!show||!now||!banner)return;
+ if(isStandalone()){
+  show.textContent="APP INSTALLED";show.disabled=true;now.disabled=true;banner.style.display="none";return;
+ }
+ show.disabled=false;show.textContent="INSTALL APP";now.disabled=false;now.textContent="INSTALL SAVANNAH";
+}
+function browserInstallHelp(){
+ const ua=navigator.userAgent||"";
+ if(/iPhone|iPad|iPod/i.test(ua))return "On iPhone or iPad: tap your browser's Share button, choose Add to Home Screen, then tap Add. You can still use Savannah in the browser.";
+ if(/SamsungBrowser/i.test(ua))return "In Samsung Internet, open the browser menu and choose Add page to, then Home screen (wording may vary).";
+ if(/EdgA|EdgiOS/i.test(ua))return "In Microsoft Edge, open the menu and choose Add to phone or Add to Home screen if shown.";
+ if(/Firefox/i.test(ua))return "In Firefox, open the menu and choose Install or Add to Home screen if available.";
+ if(/Chrome|CriOS/i.test(ua))return "Chrome has not offered its one-tap installer on this visit. Open Chrome's menu and choose Install app or Add to Home screen if available.";
+ return "This browser has not offered a one-tap installer. Open its menu and look for Install, Add to Home screen, or a similar option. Savannah still works without installation.";
+}
+window.addEventListener("beforeinstallprompt",event=>{
+ event.preventDefault();installPrompt=event;
+ const help=$("installHelp");if(help)help.textContent="Savannah is ready. Tap INSTALL SAVANNAH and confirm your phone's prompt.";
+ const banner=$("installBanner");if(banner)banner.style.display="block";
+ updateInstallUI();
+});
+window.addEventListener("appinstalled",()=>{
+ installPrompt=null;updateInstallUI();
+ const help=$("installHelp");if(help)help.textContent="Savannah has been installed successfully.";
+});
+function showInstall(){
+ const banner=$("installBanner"),help=$("installHelp");
+ if(banner)banner.style.display="block";
+ if(help)help.textContent=installPrompt?"Savannah is ready. Tap INSTALL SAVANNAH and confirm your phone's prompt.":browserInstallHelp();
+}
+const show=$("showInstall"),now=$("installNow"),later=$("installLater");
+if(show)show.addEventListener("click",showInstall);
+if(now)now.addEventListener("click",async()=>{
+ if(!installPrompt){const help=$("installHelp");if(help)help.textContent=browserInstallHelp();return;}
+ const promptEvent=installPrompt;installPrompt=null;now.disabled=true;now.textContent="OPENING INSTALLER…";
+ try{
+  await promptEvent.prompt();
+  const choice=await promptEvent.userChoice;
+  const help=$("installHelp");
+  if(help)help.textContent=choice&&choice.outcome==="accepted"?"Installation accepted. Follow your phone's final prompt.":"Installation was cancelled. You can continue using Savannah in your browser.";
+  if(choice&&choice.outcome==="accepted")$("installBanner").style.display="none";
+ }catch(error){console.warn("Savannah install prompt failed:",error);const help=$("installHelp");if(help)help.textContent=browserInstallHelp();}
+ finally{updateInstallUI();}
+});
+if(later)later.addEventListener("click",()=>{$("installBanner").style.display="none";});
+updateInstallUI();
+if("serviceWorker" in navigator){
+ let refreshing=false;
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!refreshing){refreshing=true;window.location.reload();}});
+ window.addEventListener("load",async()=>{
+  try{
+   const registration=await navigator.serviceWorker.register("./service-worker.js");
+   await registration.update();
+   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")registration.update().catch(console.error);});
+  }catch(error){console.error("Savannah service worker registration failed:",error);}
+ });
+}
+})();
+</script>
+<script>
 "use strict";
 window.savannahSupabaseReady.then(ready=>{if(!ready){const m=document.getElementById("menu");if(m)m.textContent="Menu connection could not start. Please check your internet connection and refresh.";const h=document.getElementById("hours");if(h)h.textContent="Ordering hours could not be checked. Please refresh.";return}
 const SUPABASE_URL="https://qgdlmpzgkcsldjufprhb.supabase.co",SUPABASE_KEY="sb_publishable_v5BAHGeX9a-7k4slxRVyMQ_FyjVnfdx",PHONE="254799378702";
@@ -258,39 +326,7 @@ $("resetRewardsPin").addEventListener("click",async()=>{
 $("confirmSeparateOrder").addEventListener("click",()=>{if(placing)return;duplicateConfirmed=true;$("duplicateWarning").style.display="none";placeOrder();});
 $("cancelDuplicateOrder").addEventListener("click",()=>{duplicateConfirmed=false;$("duplicateWarning").style.display="none";status("No new order was placed. Your previous order remains unchanged.");});
 $("search").addEventListener("input",renderMenu);$("filters").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(b){category=b.dataset.cat;renderFilters();renderMenu()}});$("menu").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(b)add(b.dataset.add,1)});$("cartItems").addEventListener("click",e=>{const b=e.target.closest("[data-minus],[data-plus]");if(b)add(b.dataset.minus||b.dataset.plus,b.dataset.minus?-1:1)});$("sendOrder").onclick=placeOrder;$("viewCart").onclick=()=>$("order").scrollIntoView({behavior:"smooth"});
-let installPrompt=null;
-const isStandalone=()=>window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
-function updateInstallUI(){
- if(isStandalone()){$("showInstall").textContent="APP INSTALLED";$("showInstall").disabled=true;$("installNow").disabled=true;$("installBanner").style.display="none";return}
- $("showInstall").disabled=false;$("showInstall").textContent="INSTALL APP";$("installNow").disabled=false;$("installNow").textContent="ACCEPT & INSTALL";
-}
-window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installHelp").textContent="Savannah is ready. Tap ACCEPT & INSTALL to continue.";$("installBanner").style.display="block";updateInstallUI()});
-window.addEventListener("appinstalled",()=>{installPrompt=null;updateInstallUI();$("installHelp").textContent="Savannah has been installed successfully."});
-function showInstall(){$("installBanner").style.display="block";$("installHelp").textContent=installPrompt?"Tap INSTALL SAVANNAH and confirm the phone prompt.":"If installation opens automatically, confirm it. If not, in Chrome tap ⋮ (top right), choose Install app or Add to Home screen, then confirm. You can still continue without installing."}
-$("showInstall").onclick=showInstall;
-$("installNow").onclick=()=>{
- const promptEvent=installPrompt;
- if(!promptEvent){ $("installHelp").textContent="No automatic installer was offered by this browser. To add Savannah: tap Chrome ⋮ (top right) → Install app or Add to Home screen → confirm. If you do not see that option, choose Add to Home screen if available. This is a browser limitation; you can still order here."; return}
- installPrompt=null;$("installNow").disabled=true;$("installNow").textContent="OPENING INSTALLER…";
- try{
-  Promise.resolve(promptEvent.prompt()).catch(error=>{console.warn("Install prompt could not open:",error);$("installHelp").textContent="Chrome could not open the installer. You can still use Savannah normally."}).finally(()=>{
-   Promise.resolve(promptEvent.userChoice).then(choice=>{if(choice&&choice.outcome==="accepted"){$("installHelp").textContent="Installation accepted. Follow your phone's final prompt.";$("installBanner").style.display="none"}else{$("installHelp").textContent="Installation was cancelled. You can keep using Savannah in Chrome."}}).catch(()=>{}).finally(updateInstallUI)
-  })
- }catch(error){console.warn("Install prompt failed:",error);$("installHelp").textContent="Chrome could not open the installer. You can still browse and order normally.";updateInstallUI()}
-};
-$("installLater").onclick=()=>{$("installBanner").style.display="none"};
-updateInstallUI();
-if("serviceWorker" in navigator){
-let refreshing=false;
-navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!refreshing){refreshing=true;window.location.reload()}});
-window.addEventListener("load",async()=>{
- try{
-  const registration=await navigator.serviceWorker.register("./service-worker.js");
-  await registration.update();
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")registration.update().catch(console.error)});
- }catch(error){console.error("Savannah app update check failed:",error)}
-});
-}
+
 loadMenu();refreshStoreHours();setInterval(refreshStoreHours,30000);setInterval(hoursCheck,30000);
 });
 </script></body></html>
