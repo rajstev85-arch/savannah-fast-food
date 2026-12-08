@@ -259,7 +259,7 @@ async function placeOrder(){
   $("orderStatus").innerHTML='<strong>ORDER RECEIVED SUCCESSFULLY!</strong><br>Your order is safely recorded with Savannah.<br><strong>Order reference:</strong> '+esc(orderId)+cancellationHtml+(trackingUrl?'<br><a href="'+esc(trackingUrl)+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;padding:10px 14px;background:#006341;color:white;border-radius:8px;text-decoration:none;font-weight:bold">TRACK YOUR ORDER</a>':'<br>Please keep this reference and contact Savannah if you need an update.')+(pointsToUse>0?'<br><small>Rewards redeemed: '+pointsToUse+' points. Cash due after delivery: KSh '+Number(rewardsResult.cash_due_kes||0).toLocaleString("en-KE")+'</small>':'<br><small>Our staff will review your order. Payment is after delivery.</small>');
   if(window.savannahCustomerCancelTimer)clearInterval(window.savannahCustomerCancelTimer);
   if(trackingToken&&trackingInfo?.can_cancel){
-   const expiresAt=Date.parse(trackingInfo.created_at)+180000;
+   const expiresAt=Date.now()+Number(trackingInfo.cancellation_seconds_remaining||0)*1000;
    const tickCancel=()=>{
     const remaining=Math.max(0,expiresAt-Date.now());
     const clock=$("customerCancelCountdown"),box=$("customerCancelBox"),button=$("customerCancelButton");
@@ -279,6 +279,8 @@ async function placeOrder(){
     }else{
      if(window.savannahCustomerCancelTimer)clearInterval(window.savannahCustomerCancelTimer);
      $("customerCancelBox").style.background="#f1f7f2";$("customerCancelBox").style.borderColor="#006341";
+     const heading=$("orderStatus").querySelector("strong");if(heading)heading.textContent="ORDER CANCELLED";
+     $("sendOrder").textContent="ORDER CANCELLED";
      button.remove();$("customerCancelCountdown").textContent="CANCELLED";
      message.textContent="Your order is cancelled. Staff cannot access or process it. Any reserved Rewards points have been returned.";
      const success=$("orderStatus");success.style.color="#006341";
