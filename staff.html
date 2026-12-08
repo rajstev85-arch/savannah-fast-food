@@ -77,6 +77,7 @@ async function runOrdersLoad(){if(ordersLoading){ordersPending=true;return}order
 async function loadOrdersNow(){
  let q=db.from("orders").select("*,order_items(*)",{count:"exact"});
  q=showingArchived?q.not("archived_at","is",null):q.is("archived_at",null);
+ if(!showingArchived&&profile?.staff_role!=="owner")q=q.neq("status","cancelled");
  if(showingArchived){
   const month=$("archiveMonth").value;
   const parts=month.split("-").map(Number);
