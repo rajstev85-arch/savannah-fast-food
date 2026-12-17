@@ -114,6 +114,7 @@ async function loadOrdersNow(){
  const transitions={received:["confirmed","RECEIVE ORDER"],confirmed:["out_for_delivery","START DELIVERY"],preparing:["out_for_delivery","START DELIVERY"],ready:["out_for_delivery","START DELIVERY"],out_for_delivery:["delivered","CONFIRM DELIVERY"],delivered:null,rejected:null,cancelled:null};
  $("orders").innerHTML=rows.map(o=>{
   const items=(o.order_items||[]).map(i=>(i.combo_name||i.item_name||"Combo")+" × "+i.quantity).join("<br>");
+  if(o.status==="cancelled")return '<div class="order" style="border-left-color:#a94e19"><b>Order '+esc(o.id)+'</b> <span class="pill" style="background:#a94e19">CANCELLED</span><p>'+esc(o.customer_name)+' · '+esc(o.customer_phone)+'<br>'+esc(o.delivery_location||"") +'</p><p>'+items+'</p><b>KSh '+Number(o.total_kes||0).toLocaleString("en-KE")+'</b><p class="muted">Payment: '+(o.payment_status==="paid"?"PAID":"AWAITING PAYMENT")+'</p><p class="muted"><b>Order placed:</b> '+new Date(o.created_at).toLocaleString()+'</p><p class="muted"><b>Cancelled order — view only.</b> No claiming, customer contact, rejection, or delivery actions are available.</p></div>';
   const next=transitions[o.status],h=handlerMap.get(o.id),claimedBy=h?.handled_by_name||"Not yet claimed";
   const isMine=h?.handled_by===profile?.user_id,canReassign=profile?.staff_role==="owner";
   const claimLabel=isMine?"ORDER CLAIMED BY YOU":h?.handled_by?"CLAIMED BY "+esc(claimedBy.toUpperCase()):"CLAIM ORDER";
