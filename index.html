@@ -213,7 +213,7 @@ function phone(v){let p=v.replace(/[\s\-()]/g,"");if(p.startsWith("+"))p=p.slice
 function status(t,bad=false){$("orderStatus").textContent=t;$("orderStatus").style.color=bad?"#b00020":"#006341"}
 async function placeOrder(){
  hoursCheck();
- if(closed){status("Ordering is closed. Please order between 8:30 AM and 6:00 PM Kenya time.",true);return;}
+ if(closed){status("Ordering is closed. Please order between 8:30 AM and 6:30 PM Kenya time.",true);return;}
  if(placing)return;
  if(!Object.keys(cart).length){status("Please add a combo to your cart first.",true);return;}
  const name=$("customer").value.trim(),raw=$("customerPhone").value.trim(),p=phone(raw),loc=$("location").value.trim(),notes=$("instructions").value.trim();
