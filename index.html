@@ -180,7 +180,7 @@ toast:["https://images.unsplash.com/photo-1484723091739-30a097e8f929?auto=format
 stew:["https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=900&q=85","https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=85"]
 };
 const specialPhotoSets=[[photos.fries[0],photos.snacks[0]],[photos.pilau[0],photos.ugali[0]],[photos.mukimo[0],photos.chapati[0]]];
-document.querySelectorAll(".special-card img").forEach((img,i)=>{const set=specialPhotoSets[i]||[];img.src=set[0]||"";img.addEventListener("error",function(){const fallback=set[1];if(fallback&&this.src!==fallback)this.src=fallback;else{this.removeAttribute("src");this.alt="Meal photo unavailable";this.style.display="none"}},{once:true})});
+document.querySelectorAll(".special-card img").forEach((img,i)=>{const set=specialPhotoSets[i]||[];img.src=set[0]||"";img.addEventListener("error",function(){const fallback=set[1];if(fallback&&this.src!==fallback)this.src=fallback;else{this.removeAttribute("src");this.alt="Meal photo unavailable";this.style.display="none"}})});
 const photoKey=c=>{const t=((c.combo_name||"")+" "+(c.description||"")).toLowerCase();return /mukimo/.test(t)?"mukimo":/ugali/.test(t)?"ugali":/pilau/.test(t)?"pilau":/chapati/.test(t)?"chapati":/chips|fries/.test(t)?"fries":/choma|nyama/.test(t)?"choma":/chicken|kienyeji|broiler/.test(t)?"chicken":/white coffee|black coffee|coffee/.test(t)?"whiteCoffee":/sandwich/.test(t)?"sandwich":/toast|breakfast/.test(t)?"toast":/stew|fry meat|beef|goat/.test(t)?"stew":/snack|roll|kebab/.test(t)?"snacks":"stew"};
 const photoUseCount={};
 const photoForMeal=c=>{const key=photoKey(c),set=photos[key]||photos.stew,n=photoUseCount[key]||0;photoUseCount[key]=n+1;return set[n%set.length]};
