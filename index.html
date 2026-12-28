@@ -229,6 +229,18 @@ const mealPhotoByName={
   "Family Chicken Feast": "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=900&q=85"
 };
 const photoForMeal=c=>mealPhotoByName[c.combo_name||c.name]||null;
+// Backup images are selected by the meal ingredients so a failed photo never leaves a blank card.
+function photoFallbacks(c){
+ const s=((c.combo_name||c.name||"")+" "+(c.description||"")).toLowerCase();
+ if(/coffee|tea|breakfast|toast|sandwich|bread|roll|kebab|snack/.test(s))return [photos.toast[0],photos.sandwich[0],photos.snacks[0],photos.whiteCoffee[1]];
+ if(/pilau|rice/.test(s))return [photos.pilau[1],photos.pilau[2],photos.stew[0],photos.choma[0]];
+ if(/mukimo/.test(s))return [photos.mukimo[0],photos.mukimo[1],photos.ugali[0],photos.choma[1]];
+ if(/ugali/.test(s))return [photos.ugali[0],photos.ugali[1],photos.stew[0],photos.choma[0]];
+ if(/chapati/.test(s))return [photos.chapati[0],photos.chapati[1],photos.stew[0],photos.choma[0]];
+ if(/chip|fries/.test(s))return [photos.fries[0],photos.fries[1],photos.chicken[0],photos.choma[0]];
+ if(/choma|goat|beef|meat|kienyeji|chicken/.test(s))return [photos.choma[0],photos.choma[1],photos.chicken[0],photos.stew[0]];
+ return [photos.stew[0],photos.choma[0],photos.chicken[0],photos.fries[0]];
+}
 let meals=[],cart={},category="All",closed=true,placing=false,duplicateConfirmed=false,deferredPrompt=null;
 const $=id=>document.getElementById(id),money=n=>Number(n).toLocaleString("en-KE");
 function kenyaMinutes(){const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Nairobi",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());return Number(p.find(x=>x.type==="hour").value)*60+Number(p.find(x=>x.type==="minute").value)}
@@ -256,7 +268,7 @@ enableManualOffers();
 function renderFilters(){const cats=["All",...new Set(meals.map(m=>m.category))];$("filters").innerHTML=cats.map(c=>'<button class="'+(c===category?"active":"")+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join("")}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function bindMealImageFallbacks(){document.querySelectorAll("#menu img[data-fallback]").forEach(img=>{img.addEventListener("error",function(){const next=(this.dataset.fallback||"").split("|").filter(Boolean);if(next.length){this.dataset.fallback=next.slice(1).join("|");this.src=next[0]}else{this.removeAttribute("src");this.alt="Meal photo unavailable";this.style.display="none"}})})}
-function renderMenu(){const q=$("search").value.trim().toLowerCase(),list=meals.filter(m=>(category==="All"||m.category===category)&&(m.name+" "+m.description).toLowerCase().includes(q));$("menu").innerHTML=list.length?list.map(m=>'<article class="item"><img src="'+esc(m.photo||"")+'" alt="'+esc(m.name)+'" loading="lazy" decoding="async"><div class="details"><h3>'+esc(m.name)+'</h3><p>'+esc(m.description)+'</p><div class="price">KSh '+money(m.price)+'</div><button class="add" data-add="'+m.id+'" '+(closed?"disabled":"")+'>'+(closed?"ORDERING CLOSED":"ADD TO CART")+'</button></div></article>').join(""):"<p>No combos found.</p>";bindMealImageFallbacks()}
+function renderMenu(){const q=$("search").value.trim().toLowerCase(),list=meals.filter(m=>(category==="All"||m.category===category)&&(m.name+" "+m.description).toLowerCase().includes(q));$("menu").innerHTML=list.length?list.map(m=>'<article class="item"><img src="'+esc(m.photo||"")+'" data-fallback="'+esc(photoFallbacks(m).join("|"))+'" alt="'+esc(m.name)+'" loading="lazy" decoding="async"><div class="details"><h3>'+esc(m.name)+'</h3><p>'+esc(m.description)+'</p><div class="price">KSh '+money(m.price)+'</div><button class="add" data-add="'+m.id+'" '+(closed?"disabled":"")+'>'+(closed?"ORDERING CLOSED":"ADD TO CART")+'</button></div></article>').join(""):"<p>No combos found.</p>";bindMealImageFallbacks()}
 function renderCart(){let total=0,count=0;const rows=Object.entries(cart).map(([id,qty])=>{const m=meals.find(x=>x.id===id);if(!m)return"";const sub=m.price*qty;total+=sub;count+=qty;return '<div style="padding:9px 0;border-bottom:1px solid #eee"><b>'+esc(m.name)+'</b><br>KSh '+money(m.price)+' × '+qty+' = KSh '+money(sub)+' <button data-minus="'+id+'" '+(closed?"disabled":"")+' aria-label="Remove one">−</button> <button data-plus="'+id+'" '+(closed?"disabled":"")+' aria-label="Add one">+</button></div>'}).join("");$("cartItems").innerHTML=rows||"Your cart is empty.";$("total").textContent=money(total);$("count").textContent=count}
 function add(id,delta){if(closed)return;cart[id]=(cart[id]||0)+delta;if(cart[id]<=0)delete cart[id];renderCart()}
 function phone(v){let p=v.replace(/[\s\-()]/g,"");if(p.startsWith("+"))p=p.slice(1);if(/^0[17]\d{8}$/.test(p))p="254"+p.slice(1);else if(/^[17]\d{8}$/.test(p))p="254"+p;return /^254[17]\d{8}$/.test(p)?p:null}
