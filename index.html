@@ -181,9 +181,54 @@ stew:["https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&
 };
 const specialPhotoSets=[[photos.fries[0],photos.snacks[0]],[photos.pilau[0],photos.ugali[0]],[photos.mukimo[0],photos.chapati[0]]];
 document.querySelectorAll(".special-card img").forEach((img,i)=>{const set=specialPhotoSets[i]||[];img.src=set[0]||"";img.addEventListener("error",function(){const fallback=set[1];if(fallback&&this.src!==fallback)this.src=fallback;else{this.removeAttribute("src");this.alt="Meal photo unavailable";this.style.display="none"}})});
-const photoKey=c=>{const name=(c.combo_name||c.name||"").toLowerCase(),t=(name+" "+(c.description||"")).toLowerCase();if(/full plate/.test(name))return "mukimo";if(/ugali fry meat/.test(name))return "ugali";if(/chapati meat treat|chapati.*fry meat/.test(name))return "chapati";if(/mukimo.*fry meat|mukimo choma/.test(name))return "mukimo";if(/pilau/.test(name))return "pilau";if(/kienyeji|chicken/.test(name))return "chicken";if(/goat choma|beef choma|choma|nyama/.test(name))return "choma";if(/sandwich/.test(name))return "sandwich";if(/toast|breakfast/.test(name))return "toast";if(/snack/.test(name))return "snacks";if(/chips.*fry meat|fry meat.*chips/.test(name))return "stew";if(/goat choma|beef choma|choma|nyama/.test(t))return "choma";if(/chicken|kienyeji|broiler/.test(t))return "chicken";if(/pilau/.test(t))return "pilau";if(/mukimo/.test(t))return "mukimo";if(/ugali/.test(t))return "ugali";if(/chapati/.test(t))return "chapati";if(/sandwich/.test(t))return "sandwich";if(/kebab|beef roll|snack/.test(t))return "snacks";if(/white coffee|black coffee|coffee/.test(t))return "whiteCoffee";if(/toast|breakfast/.test(t))return "toast";if(/chips|fries/.test(t))return "fries";return "stew"};
-const photoUseCount={};
-const photoForMeal=c=>{const key=photoKey(c),set=photos[key]||photos.stew,n=photoUseCount[key]||0;photoUseCount[key]=n+1;return set[n%set.length]};
+const mealPhotoByName={
+  "Toast & Roll Snack": "https://images.unsplash.com/photo-1631707928780-153b053e09aa?auto=format&fit=crop&w=900&q=85",
+  "Breakfast Delight": "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=900&q=85",
+  "Savannah Snack Box": "https://images.unsplash.com/photo-1657778491170-f319181c6f44?auto=format&fit=crop&w=900&q=85",
+  "Sandwich & Black Coffee": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=85",
+  "Sandwich & White Coffee": "https://images.unsplash.com/photo-1625937759420-26d7e003e04c?auto=format&fit=crop&w=900&q=85",
+  "Chapati & Fry Meat Special": "https://images.unsplash.com/photo-1652957392622-17e7c96f1369?auto=format&fit=crop&w=900&q=85",
+  "Savannah Kenyan Favourite Offer": "https://images.unsplash.com/photo-1604503468506-a8da13d82791?auto=format&fit=crop&w=900&q=85",
+  "Savannah Street Treat Offer": "https://images.unsplash.com/photo-1603360946369-dc9bb6258143?auto=format&fit=crop&w=900&q=85",
+  "Chips & Fry Meat": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=85",
+  "Chips & Fry Meat Special": "https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=900&q=85",
+  "Savannah Full Plate Offer": "https://afrotools.com/assets/img/kitchen/kenyan-pilau.webp",
+  "Ugali Fry Meat Special": "https://images.unsplash.com/photo-1634324092526-91f5e878b72f?auto=format&fit=crop&w=900&q=85",
+  "Chapati Meat Treat": "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=85",
+  "Mukimo & Fry Meat": "https://instapilau.com/media/images/2024/11/27/How_to_Cook_Mukimo_A_Classic_Kenyan_Dish.jpg",
+  "Pilau & Fry Meat Special": "https://mediaim.expedia.com/localexpert/51842808/edaddc31-de92-4a1b-9afb-b9743da50371.jpg",
+  "Pilau Meat Delight": "https://upload.wikimedia.org/wikipedia/commons/2/28/Ugali_beef_stew_with_sukuma_n_fresh_tomatoes_taken_in_Nanyuki%2C_Kenya.jpg",
+  "Kienyeji & Chips Delight": "https://theafrikanstore.com/cdn/shop/articles/IMG_9639_1024x1024.jpg?v=1691954292",
+  "Kienyeji Ugali Special": "https://images.unsplash.com/photo-1600935926387-12d9b03066f0?auto=format&fit=crop&w=900&q=85",
+  "Beef Choma & Chapati": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=900&q=85",
+  "Goat Choma & Chips": "https://ashbel747.github.io/module-assessment/img/dish-2.jpeg",
+  "Beef Choma Feast": "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=900&q=85",
+  "Chicken & Ugali Delight": "https://images.unsplash.com/photo-1630384060421-cb20d0e0649d?auto=format&fit=crop&w=900&q=85",
+  "Goat Choma Feast": "https://bigsquare.co.ke/cdn/shop/files/Twosausages_chips.jpg?v=1780934663",
+  "Kienyeji Traditional Feast": "https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=900&q=85",
+  "Chicken & Pilau Special": "https://images.unsplash.com/photo-1601050690117-94f5f6fa8bd7?auto=format&fit=crop&w=900&q=85",
+  "Chicken Pilau Feast": "https://images.unsplash.com/photo-1484723091739-30a097e8f929?auto=format&fit=crop&w=900&q=85",
+  "Goat Choma & Pilau": "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=900&q=85",
+  "Mukimo & Goat Choma Special": "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=900&q=85",
+  "Pilau & Beef Choma": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=85",
+  "Pilau & Beef Choma Special": "https://tb-static.uber.com/prod/image-proc/processed_images/e9dea7740aa482aacddb177f50aff1ee/70aa2a4db7f990373ca9c376323e3dea.jpeg",
+  "Couples Chips & Meat": "https://images.food52.com/aOM2Tx8Efi8H24nHXGn4A5Qng2g%3D/a0247e36-ea75-4436-92ee-85a8009c32b2--2021-0427_kathi-kebab-roll_3x2_mark-weinberg-141.jpg?q=75&w=3840",
+  "Chicken Weekend Offer": "https://www.glovinosgrill.com/assets/supremo-It-Eo0i1.jpg",
+  "Savannah Chicken Feast": "https://kudimbua.tech/images/pilau.jpg",
+  "Chicken Chips & Soda": "https://tb-static.uber.com/prod/image-proc/processed_images/60743173548d5720143d86c873ad16fc/70aa2a4db7f990373ca9c376323e3dea.jpeg",
+  "Mukimo Choma Special": "https://www.arise-app.com/images/dishes/en/chicken-pilau-with-cabbage-slaw-and-kachumbari-1rtf4b.webp",
+  "Couples Pilau & Chicken": "https://www.atravel.blog/content/images/recipes/nyama-choma.webp",
+  "Double Pilau Meat Feast": "https://nation.africa/resource/image/3876214/portrait_ratio1x1/1600/1600/ce2f8c91b23641bad73b76051975d558/co/gluten.jpg",
+  "Pilau Lovers Special": "https://static.takeaway.com/images/restaurants/be/ON5P1N7/products/be_2405508_mouscronkebabgrill_food_mixte_maison_1x1.png",
+  "Double Kienyeji Feast": "https://s3-ap-southeast-1.amazonaws.com/v3-live.image.oddle.me/product/CheesyEggHamToast8aaf03.jpg",
+  "Couples Choma Mix": "https://grandappettite.co.ke/images/dish2.jpg",
+  "Double Chicken Delight": "https://pbs.twimg.com/media/G5Y2JaCXwAAUSjC.jpg",
+  "Choma Lovers Offer": "https://www.arise-app.com/images/dishes/en/assorted-kenyan-meal-gw20td.webp",
+  "Double Choma Special": "https://diamondhotel.co.ke/images/uploads/2025/12/23/festive-season-feasting-traditional-kenyan-holiday-dishes-1.webp/",
+  "Family Mixed Feast": "https://tb-static.uber.com/prod/image-proc/processed_images/b9e8b41b831ae270975b61116934620a/fb86662148be855d931b37d6c1e5fcbe.jpeg",
+  "Family Chicken Feast": "https://tb-static.uber.com/prod/image-proc/processed_images/de225e561e132bad424a8b8dd3411b83/70aa2a4db7f990373ca9c376323e3dea.jpeg"
+};
+const photoForMeal=c=>mealPhotoByName[c.combo_name||c.name]||null;
 let meals=[],cart={},category="All",closed=true,placing=false,duplicateConfirmed=false,deferredPrompt=null;
 const $=id=>document.getElementById(id),money=n=>Number(n).toLocaleString("en-KE");
 function kenyaMinutes(){const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Nairobi",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());return Number(p.find(x=>x.type==="hour").value)*60+Number(p.find(x=>x.type==="minute").value)}
@@ -191,7 +236,7 @@ let storeHours={opening_time:"08:30:00",closing_time:"18:30:00",override_until:n
 function minutesOf(t){const a=String(t||"").slice(0,5).split(":").map(Number);return a[0]*60+a[1]}
 function hoursCheck(){const n=kenyaMinutes(),op=minutesOf(storeHours.opening_time),cl=minutesOf(storeHours.closing_time),active=storeHours.override_until&&new Date(storeHours.override_until)>new Date();let open;if(active)open=storeHours.override_mode==="open";else open=op<cl?(n>=op&&n<cl):(n>=op||n<cl);closed=!open;const fmt=m=>Math.floor(Math.max(0,m)/60)+"h "+(Math.max(0,m)%60)+"m";let remaining=cl-n;if(remaining<0)remaining+=1440;if(active){remaining=Math.max(0,Math.ceil((new Date(storeHours.override_until)-new Date())/60000))}const target=active?new Date(storeHours.override_until).toLocaleTimeString("en-KE",{timeZone:"Africa/Nairobi",hour:"numeric",minute:"2-digit"}):String(storeHours.opening_time).slice(0,5);$("hours").textContent=closed?"Ordering is closed. "+(active?"Owner's temporary closure ends at "+target+". ":"Opens at "+target+" Kenya time. ")+"You can still browse.":"We are OPEN! "+(active?"Owner's temporary extension ends in "+fmt(remaining)+". ":"Closing in "+fmt(remaining)+".");$("sendOrder").disabled=closed||placing;renderMenu();renderCart()}
 async function refreshStoreHours(){const {data,error}=await db.rpc("get_savannah_customer_hours");if(error){console.error("Could not check Savannah opening hours:",error);closed=true;$("hours").textContent="We cannot confirm ordering availability right now. Please try again shortly.";$("sendOrder").disabled=true;renderMenu();renderCart();return}const x=data?.[0];if(!x){closed=true;$("sendOrder").disabled=true;return}storeHours={opening_time:x.opening_time,closing_time:x.closing_time,override_until:x.override_until,override_mode:x.override_mode,is_open:x.is_open};hoursCheck()}
-async function loadMenu(){const {data,error}=await db.rpc("get_savannah_menu");if(error){$("menu").textContent="We cannot load the menu right now. Please try again later.";console.error(error);return}Object.keys(photoUseCount).forEach(k=>delete photoUseCount[k]);meals=(data||[]).map(c=>({...c,id:c.combo_id,name:c.combo_name,price:Number(c.price_kes),photo:photoForMeal(c)})).sort((a,b)=>a.price-b.price);renderFilters();renderMenu();renderSpecialOffers()}
+async function loadMenu(){const {data,error}=await db.rpc("get_savannah_menu");if(error){$("menu").textContent="We cannot load the menu right now. Please try again later.";console.error(error);return}meals=(data||[]).map(c=>({...c,id:c.combo_id,name:c.combo_name,price:Number(c.price_kes),photo:photoForMeal(c)})).sort((a,b)=>a.price-b.price);renderFilters();renderMenu();renderSpecialOffers()}
 
 // Featured offers use the same verified menu records and normal cart/order flow.
 function renderSpecialOffers(){ /* one set of offers, manually browsed */ }
@@ -211,7 +256,7 @@ enableManualOffers();
 function renderFilters(){const cats=["All",...new Set(meals.map(m=>m.category))];$("filters").innerHTML=cats.map(c=>'<button class="'+(c===category?"active":"")+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join("")}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function bindMealImageFallbacks(){document.querySelectorAll("#menu img[data-fallback]").forEach(img=>{img.addEventListener("error",function(){const next=(this.dataset.fallback||"").split("|").filter(Boolean);if(next.length){this.dataset.fallback=next.slice(1).join("|");this.src=next[0]}else{this.removeAttribute("src");this.alt="Meal photo unavailable";this.style.display="none"}})})}
-function renderMenu(){const q=$("search").value.trim().toLowerCase(),list=meals.filter(m=>(category==="All"||m.category===category)&&(m.name+" "+m.description).toLowerCase().includes(q));$("menu").innerHTML=list.length?list.map(m=>{const set=photos[photoKey(m)]||photos.stew;const fallbacks=set.filter(url=>url!==m.photo).join("|");return '<article class="item"><img src="'+esc(m.photo)+'" data-fallback="'+esc(fallbacks)+'" alt="'+esc(m.name)+'" loading="lazy" decoding="async"><div class="details"><h3>'+esc(m.name)+'</h3><p>'+esc(m.description)+'</p><div class="price">KSh '+money(m.price)+'</div><button class="add" data-add="'+m.id+'" '+(closed?"disabled":"")+'>'+(closed?"ORDERING CLOSED":"ADD TO CART")+'</button></div></article>'}).join(""):"<p>No combos found.</p>";bindMealImageFallbacks()}
+function renderMenu(){const q=$("search").value.trim().toLowerCase(),list=meals.filter(m=>(category==="All"||m.category===category)&&(m.name+" "+m.description).toLowerCase().includes(q));$("menu").innerHTML=list.length?list.map(m=>'<article class="item"><img src="'+esc(m.photo||"")+'" alt="'+esc(m.name)+'" loading="lazy" decoding="async"><div class="details"><h3>'+esc(m.name)+'</h3><p>'+esc(m.description)+'</p><div class="price">KSh '+money(m.price)+'</div><button class="add" data-add="'+m.id+'" '+(closed?"disabled":"")+'>'+(closed?"ORDERING CLOSED":"ADD TO CART")+'</button></div></article>').join(""):"<p>No combos found.</p>";bindMealImageFallbacks()}
 function renderCart(){let total=0,count=0;const rows=Object.entries(cart).map(([id,qty])=>{const m=meals.find(x=>x.id===id);if(!m)return"";const sub=m.price*qty;total+=sub;count+=qty;return '<div style="padding:9px 0;border-bottom:1px solid #eee"><b>'+esc(m.name)+'</b><br>KSh '+money(m.price)+' × '+qty+' = KSh '+money(sub)+' <button data-minus="'+id+'" '+(closed?"disabled":"")+' aria-label="Remove one">−</button> <button data-plus="'+id+'" '+(closed?"disabled":"")+' aria-label="Add one">+</button></div>'}).join("");$("cartItems").innerHTML=rows||"Your cart is empty.";$("total").textContent=money(total);$("count").textContent=count}
 function add(id,delta){if(closed)return;cart[id]=(cart[id]||0)+delta;if(cart[id]<=0)delete cart[id];renderCart()}
 function phone(v){let p=v.replace(/[\s\-()]/g,"");if(p.startsWith("+"))p=p.slice(1);if(/^0[17]\d{8}$/.test(p))p="254"+p.slice(1);else if(/^[17]\d{8}$/.test(p))p="254"+p;return /^254[17]\d{8}$/.test(p)?p:null}
