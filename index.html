@@ -179,6 +179,8 @@ snacks:["https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&f
 toast:["https://images.unsplash.com/photo-1484723091739-30a097e8f929?auto=format&fit=crop&w=900&q=85","https://images.unsplash.com/photo-1631707928780-153b053e09aa?auto=format&fit=crop&w=900&q=85"],
 family:["https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=85","https://images.unsplash.com/photo-1634324092526-91f5e878b72f?auto=format&fit=crop&w=900&q=85"]
 };
+const specialPhotoSets=[photos.fries,photos.pilau,photos.mukimo];
+document.querySelectorAll(".special-card img").forEach((img,i)=>{const set=specialPhotoSets[i]||photos.family;img.src=set[0];img.addEventListener("error",function(){const fallback=set.slice(1);if(fallback.length){this.src=fallback[0];set.splice(1,1)}else{this.removeAttribute("src");this.alt="Meal photo temporarily unavailable";this.style.background="#eee"}},{once:true})});
 
 const photoKey=c=>{const t=((c.combo_name||"")+" "+(c.description||"")).toLowerCase();return /mukimo/.test(t)?"mukimo":/ugali/.test(t)?"ugali":/pilau/.test(t)?"pilau":/chapati/.test(t)?"chapati":/chips|fries/.test(t)?"fries":/choma|nyama/.test(t)?"choma":/chicken|kienyeji|broiler/.test(t)?"chicken":/white coffee|black coffee|coffee/.test(t)?"whiteCoffee":/sandwich/.test(t)?"sandwich":/toast|breakfast/.test(t)?"toast":/snack|roll|kebab/.test(t)?"snacks":"family"};
 let meals=[],cart={},category="All",closed=true,placing=false,duplicateConfirmed=false,deferredPrompt=null;
